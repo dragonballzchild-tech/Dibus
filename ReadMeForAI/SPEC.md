@@ -93,7 +93,7 @@ Conventions: files are kebab-case or lowercase, functions camelCase, no global s
 
 ## Design
 
-**Reference:** the user's screenshot (Delta Cafés "The Coffee Cycle" page, `IMG_8041.png`) or https://deltacafes.com/en. Match its font style and colors. The layout is intentionally different: a tool, not a long scrolling marketing page.
+**Reference:** the user's screenshot (Delta Cafés "The Coffee Cycle" page, `IMG_8041.png`) or https://deltacafes.com/en/barista-academy. Match its font style and colors. The layout is intentionally different: a tool, not a long scrolling marketing page.
 
 **Mood:** warm, dark, cinematic, calm. Espresso-black surfaces, cream type, generous spacing, very little chrome.
 
