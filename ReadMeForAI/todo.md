@@ -115,7 +115,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] A new search replaces the previous list and resets the reveal count and page token
 **Verification:**
 - [x] `npx vitest run` passes (pageToken validation, `nextPageToken` pass-through, reveal-in-batches helper, merge-without-duplicates helper, client passes `pageToken`)
-- [ ] Manual: search a broad term, scroll to reveal batches, press `Load more` once, confirm the quota use is 200 units for that search in the Google Cloud quota page
+- [x] Manual: search a broad term, scroll to reveal batches, press `Load more` once, confirm the quota use is 200 units for that search in the Google Cloud quota page
 **Dependencies:** Task 6
 **Files likely touched:** `lib/search-core.js`, `api/search.js`, `src/search.js`, `src/app.js`, `style.css`, `tests/search-core.test.js`, `tests/search-handler.test.js`, `tests/search.test.js`
 **Estimated scope:** Medium
@@ -128,7 +128,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] Layout switches correctly at the 1024 px breakpoint; empty-sidebar state shows for plain links
 **Verification:**
 - [x] `npx vitest run` passes (`tests/view.test.js`: sidebar heading text)
-- [ ] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view
+- [x] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view
 **Dependencies:** Task 6b
 **Files likely touched:** `src/app.js`, `src/view.js`, `tests/view.test.js`, `index.html`, `style.css`
 **Estimated scope:** Medium
