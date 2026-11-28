@@ -53,7 +53,7 @@ api/search.js           → Vercel Function: proxies + caches YouTube API calls 
 lib/search-core.js      → Search logic used by api/search.js (outside api/, because every file in api/ becomes its own function)
 tests/                  → Vitest unit tests
 docs/GOOGLE_API_KEY.md  → Guide to creating the YouTube API key
-Read me for AI agent/   → SPEC.md (this document), plan.md, todo.md
+ReadMeForAI/            → SPEC.md (this document), plan.md, todo.md
 README.md               → Setup and deploy instructions (T14)
 ```
 
@@ -93,7 +93,7 @@ Conventions: files are kebab-case or lowercase, functions camelCase, no global s
 
 ## Design
 
-**Reference:** the user's screenshot (Delta Cafés "The Coffee Cycle" page, `IMG_8041.png`). Match its font style and colors. The layout is intentionally different: a tool, not a long scrolling marketing page.
+**Reference:** the user's screenshot (Delta Cafés "The Coffee Cycle" page, `IMG_8041.png`) or https://deltacafes.com/en. Match its font style and colors. The layout is intentionally different: a tool, not a long scrolling marketing page.
 
 **Mood:** warm, dark, cinematic, calm. Espresso-black surfaces, cream type, generous spacing, very little chrome.
 
@@ -223,7 +223,7 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - One search costs 100 quota units whatever the page size, so the first page of 50 costs the same as 12; each `Load more` press costs another 100.
 - Watch view (built in T7): the results grid is hidden while a video plays; the sidebar lists every loaded result and grows when `Load more` is pressed; a search made while watching refills the sidebar and the video keeps playing; the page widens to 1320 px in the watch view.
 - Back button (user): every video picked, whether from the grid, a sidebar row or a pasted link, adds a history entry, so Back steps through the videos in order and then returns to the search results. (An earlier build replaced the entry on sidebar picks; the user asked for this instead.)
-- SPEC.md, plan.md and todo.md live together in the repo folder `Read me for AI agent` (user).
+- SPEC.md, plan.md and todo.md live together in the repo folder `agent` (user).
 
 ## Open Questions
 
