@@ -1,7 +1,7 @@
 # Dibus V1: Task List
 
-Spec: `SPEC.md` | Plan: `plan.md` (the spec, plan and this task list all live in the `Read me for AI agent` folder)
-Commands: tests `npx vitest run`, local static preview `python3 -m http.server 8000`, lint `npx eslint .`, deploy by pushing to GitHub (Vercel deploys automatically). The server function is tested on the deployed Vercel URL.
+Spec: `SPEC.md` | Plan: `plan.md` (the spec, plan and this task list all live in the `ReadMeForAI` folder)
+Commands: tests `npx vitest run`, local static preview `python3 -m http.server 8000`, lint `npx eslint .`, deploy by pushing to GitHub (Vercel deploys automatically). The server function is tested on the deployed Vercel URL (https://dibusian.vercel.app).
 No build step exists, so "Build succeeds" means the page loads without console errors.
 
 ## Status (updated)
@@ -76,9 +76,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 **Estimated scope:** Small (mostly user actions)
 
 ## Task 5: Search proxy function with caching
-**Description:** Implement `GET /api/search?q=` as a Vercel Function: validate the query (non-empty, max 100 chars), call `search.list` (`type=video`, `maxResults=12`), normalize to `{id, title, channel, thumbnail, publishedAt}`, set `Cache-Control: s-maxage` headers, and map errors (quota exceeded, upstream failure) to clear JSON errors. Search logic lives in `lib/search-core.js` (outside `api/`, because every file in `api/` becomes its own function) and `api/search.js` is a thin handler. Includes a spike to confirm Vercel's CDN caches repeat queries on the deployed URL.
+**Description:** Implement `GET /api/search?q=` as a Vercel Function: validate the query (non-empty, max 100 chars), call `search.list` (`type=video`; first built with `maxResults=12`, raised to 50 in T6b), normalize to `{id, title, channel, thumbnail, publishedAt}`, set `Cache-Control: s-maxage` headers, and map errors (quota exceeded, upstream failure) to clear JSON errors. Search logic lives in `lib/search-core.js` (outside `api/`, because every file in `api/` becomes its own function) and `api/search.js` is a thin handler. Includes a spike to confirm Vercel's CDN caches repeat queries on the deployed URL.
 **Acceptance criteria:**
-- [x] Valid query returns up to 12 normalized results; empty or too-long query returns 400
+- [x] Valid query returns normalized results (12 when first built, 50 since T6b); empty or too-long query returns 400
 - [x] Quota-exceeded upstream response returns a distinct error code the UI can recognize
 - [ ] Repeat of the same query within an hour is served from cache (verified on the deployed URL), or the fallback from the plan is applied (pending: user to check `x-vercel-cache`)
 - [x] Response and source contain no API key
