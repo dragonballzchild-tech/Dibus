@@ -3,10 +3,10 @@ import { embedUrl, watchUrl, isEmbedError, parseMessage } from "../src/player.js
 
 describe("player helpers", () => {
   it("builds a nocookie embed url", () => {
-    const url = new URL(embedUrl("dQw4w9WgXcQ", "https://dibus.pages.dev"));
+    const url = new URL(embedUrl("dQw4w9WgXcQ", "https://dibusian.vercel.app"));
     expect(url.origin).toBe("https://www.youtube-nocookie.com");
     expect(url.pathname).toBe("/embed/dQw4w9WgXcQ");
-    expect(url.searchParams.get("origin")).toBe("https://dibus.pages.dev");
+    expect(url.searchParams.get("origin")).toBe("https://dibusian.vercel.app");
     expect(url.searchParams.get("rel")).toBe("0");
   });
 
