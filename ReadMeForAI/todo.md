@@ -12,7 +12,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T6 done: the user confirmed on the live site that cards appear and link/search both work.
 - T6b built: the server fetches 50 results per request with `pageToken`/`nextPageToken`; the page reveals 12 at a time on scroll and offers `Load more` (cap 150). Verified in a headless browser with mocked pages (reveal, Load more, cap, errors, dedupe, stale results, no-IntersectionObserver fallback, tall screens); live check by the user pending.
 - T7 built: watch view with the player on the left and a results sidebar on the right (stacked below the player under 1024 px). Verified with `tests/view.test.js` and a headless browser run using mocked search results (view switching, no extra API call, sidebar row swap keeps the list scroll, Back steps through the videos one by one and then restores the grid and its scroll position, layout at 1024/1023 px and on a phone, empty state for plain links, Load more feeding the sidebar). Live check by the user pending.
-- Next: the user checks T6b and T7 live (and the `x-vercel-cache` header from T5); then T8 (clear (×) button and `/` shortcut).
+- T6b and T7 confirmed live by the user.
+- T8 built: (×) clear button in the search bar (shown only with text, clears and refocuses) and a global `/` shortcut (ignored while typing, with Ctrl/Cmd/Alt, and inside inputs). Verified in a headless browser (12 checks, including a 375 px width); live check by the user pending.
+- Next: the user checks T8 live (and the `x-vercel-cache` header from T5); then T9 (history store).
 
 ---
 
@@ -115,7 +117,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] A new search replaces the previous list and resets the reveal count and page token
 **Verification:**
 - [x] `npx vitest run` passes (pageToken validation, `nextPageToken` pass-through, reveal-in-batches helper, merge-without-duplicates helper, client passes `pageToken`)
-- [x] Manual: search a broad term, scroll to reveal batches, press `Load more` once, confirm the quota use is 200 units for that search in the Google Cloud quota page
+- [ ] Manual: search a broad term, scroll to reveal batches, press `Load more` once, confirm the quota use is 200 units for that search in the Google Cloud quota page
 **Dependencies:** Task 6
 **Files likely touched:** `lib/search-core.js`, `api/search.js`, `src/search.js`, `src/app.js`, `style.css`, `tests/search-core.test.js`, `tests/search-handler.test.js`, `tests/search.test.js`
 **Estimated scope:** Medium
@@ -128,7 +130,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] Layout switches correctly at the 1024 px breakpoint; empty-sidebar state shows for plain links
 **Verification:**
 - [x] `npx vitest run` passes (`tests/view.test.js`: sidebar heading text)
-- [x] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view
+- [ ] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view
 **Dependencies:** Task 6b
 **Files likely touched:** `src/app.js`, `src/view.js`, `tests/view.test.js`, `index.html`, `style.css`
 **Estimated scope:** Medium
@@ -151,10 +153,10 @@ No build step exists, so "Build succeeds" means the page loads without console e
 ## Task 8: Clear (×) button and `/` shortcut
 **Description:** Add the (×) button to the search bar (visible only when it has text) and a global `/` key that focuses the bar unless the user is already typing in an input.
 **Acceptance criteria:**
-- [ ] (×) clears the text and refocuses the input
-- [ ] `/` focuses the bar and does not insert a "/" character; ignored inside inputs
+- [x] (×) clears the text and refocuses the input
+- [x] `/` focuses the bar and does not insert a "/" character; ignored inside inputs
 **Verification:**
-- [ ] Manual: both behaviors on desktop; (×) on a phone
+- [ ] Manual: both behaviors on desktop; (×) on a phone (headless browser check passed; live check pending)
 **Dependencies:** Task 6
 **Files likely touched:** `src/app.js`, `index.html`, `style.css`
 **Estimated scope:** Small
