@@ -14,6 +14,7 @@ import { sidebarTitle } from "./view.js";
 
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
+const clearBtn = document.querySelector("#clear");
 const hint = document.querySelector("#hint");
 const watch = document.querySelector("#watch");
 const frame = document.querySelector("#player-frame");
@@ -328,6 +329,34 @@ async function loadMore() {
 
 loadMoreBtn.addEventListener("click", loadMore);
 
+// The (×) button is shown only while the bar has text.
+function syncClear() {
+  clearBtn.hidden = input.value === "";
+}
+
+input.addEventListener("input", syncClear);
+
+clearBtn.addEventListener("click", () => {
+  input.value = "";
+  syncClear();
+  input.focus();
+});
+
+// Pressing "/" anywhere jumps to the search bar, unless the person is already typing somewhere.
+function isTypingTarget(target) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.defaultPrevented || event.isComposing) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (isTypingTarget(event.target)) return;
+  event.preventDefault(); // keeps the "/" out of the bar
+  input.focus();
+  input.select();
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const result = classifyInput(input.value);
@@ -347,4 +376,5 @@ window.addEventListener("message", (event) => {
   if (isEmbedError(event.data)) playerError.hidden = false;
 });
 
+syncClear(); // the browser may restore text into the bar after a reload
 syncFromUrl();
