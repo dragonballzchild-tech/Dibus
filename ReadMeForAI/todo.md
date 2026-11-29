@@ -14,7 +14,8 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T7 built: watch view with the player on the left and a results sidebar on the right (stacked below the player under 1024 px). Verified with `tests/view.test.js` and a headless browser run using mocked search results (view switching, no extra API call, sidebar row swap keeps the list scroll, Back steps through the videos one by one and then restores the grid and its scroll position, layout at 1024/1023 px and on a phone, empty state for plain links, Load more feeding the sidebar). Live check by the user pending.
 - T6b and T7 confirmed live by the user.
 - T8 built: (×) clear button in the search bar (shown only with text, clears and refocuses) and a global `/` shortcut (ignored while typing, with Ctrl/Cmd/Alt, and inside inputs). Verified in a headless browser (12 checks, including a 375 px width); live check by the user pending.
-- Next: the user checks T8 live (and the `x-vercel-cache` header from T5); then T9 (history store).
+- T9 built: `src/storage.js` (safe localStorage wrapper) and `src/history.js` (`addWatched`, `addSearch`, `list`, `remove`, `clear`; newest first, duplicates move to the top, cap 200 per list, bad or blocked storage never throws). 26 new tests in `tests/history.test.js` pass and lint is clean (run on a scratch copy with only these files). Nothing uses it on the page yet; T10 wires it in.
+- Next: the user checks T8 live (and the `x-vercel-cache` header from T5); then T10 (recent chips and last-search persistence).
 
 ---
 
@@ -164,10 +165,10 @@ No build step exists, so "Build succeeds" means the page loads without console e
 ## Task 9: History store (pure logic + tests)
 **Description:** Create `storage.js` (safe localStorage wrapper) and `history.js` with `addWatched`, `addSearch`, `list`, `remove`, `clear`. Newest first, duplicates move to the top, capped at 200 per type, survives corrupted or missing storage.
 **Acceptance criteria:**
-- [ ] Add, dedupe, cap at 200, remove one, clear all behave as specified
-- [ ] Corrupt JSON or throwing storage does not crash; functions return empty lists
+- [x] Add, dedupe, cap at 200, remove one, clear all behave as specified
+- [x] Corrupt JSON or throwing storage does not crash; functions return empty lists
 **Verification:**
-- [ ] `npx vitest run` passes (including simulated storage failure and cap overflow)
+- [x] `npx vitest run` passes (including simulated storage failure and cap overflow)
 **Dependencies:** Task 1
 **Files likely touched:** `src/storage.js`, `src/history.js`, `tests/history.test.js`
 **Estimated scope:** Small
