@@ -9,9 +9,11 @@ import { readJson, writeJson, removeKey } from "./storage.js";
 
 export const MAX_ENTRIES = 200; // per list; the oldest entries are dropped
 export const MAX_QUERY_LENGTH = 100; // same limit the search proxy enforces
+export const MAX_SAVED_RESULTS = 150; // the most results kept for the last search (same cap as a search)
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const KEYS = { watched: "dibus:history:watched", searches: "dibus:history:searches" };
+const LAST_KEY = "dibus:last-search";
 
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
 const time = (value) => (Number.isFinite(value) ? value : 0);
@@ -94,8 +96,54 @@ export function remove(kind, key, { storage } = {}) {
   return writeJson(KEYS[kind], kept, { storage });
 }
 
-/** Clears one list, or both when `kind` is left out. */
+/** Clears one list, or everything (both lists and the saved last search) when `kind` is left out. */
 export function clear(kind, { storage } = {}) {
-  if (kind === undefined) return [removeKey(KEYS.watched, { storage }), removeKey(KEYS.searches, { storage })].every(Boolean);
+  if (kind === undefined) {
+    return [removeKey(KEYS.watched, { storage }), removeKey(KEYS.searches, { storage }), removeKey(LAST_KEY, { storage })].every(Boolean);
+  }
   return isKind(kind) ? removeKey(KEYS[kind], { storage }) : false;
+}
+
+// The last search: its words and the results we fetched, so the watch-view sidebar survives a reload.
+
+function cleanResult(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !ID_RE.test(raw.id)) return null;
+  const thumbnail = text(raw.thumbnail, 500);
+  return {
+    id: raw.id,
+    title: text(raw.title, 300),
+    channel: text(raw.channel, 200),
+    thumbnail: thumbnail.startsWith("https://") ? thumbnail : "",
+    publishedAt: text(raw.publishedAt, 40),
+  };
+}
+
+function cleanResults(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const results = [];
+  for (const item of raw) {
+    const result = cleanResult(item);
+    if (!result || seen.has(result.id)) continue;
+    seen.add(result.id);
+    results.push(result);
+  }
+  return results.slice(0, MAX_SAVED_RESULTS);
+}
+
+/** Saves the latest search ({ query, results }). Nothing to show means nothing is saved. Returns true when saved. */
+export function saveLastSearch({ query, results } = {}, { storage } = {}) {
+  const clean = cleanSearch({ query });
+  const items = cleanResults(results);
+  if (!clean || items.length === 0) return false;
+  return writeJson(LAST_KEY, { query: clean.query, results: items }, { storage });
+}
+
+/** The saved last search as { query, results }, or null when there is none or it is unreadable. */
+export function loadLastSearch({ storage } = {}) {
+  const stored = readJson(LAST_KEY, { storage, fallback: null });
+  if (!stored || typeof stored !== "object") return null;
+  const clean = cleanSearch({ query: stored.query });
+  const results = cleanResults(stored.results);
+  return clean && results.length > 0 ? { query: clean.query, results } : null;
 }

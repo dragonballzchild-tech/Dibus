@@ -15,7 +15,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T6b and T7 confirmed live by the user.
 - T8 built: (×) clear button in the search bar (shown only with text, clears and refocuses) and a global `/` shortcut (ignored while typing, with Ctrl/Cmd/Alt, and inside inputs). Verified in a headless browser (12 checks, including a 375 px width); live check by the user pending.
 - T9 built: `src/storage.js` (safe localStorage wrapper) and `src/history.js` (`addWatched`, `addSearch`, `list`, `remove`, `clear`; newest first, duplicates move to the top, cap 200 per list, bad or blocked storage never throws). 26 new tests in `tests/history.test.js` pass and lint is clean (run on a scratch copy with only these files). Nothing uses it on the page yet; T10 wires it in.
-- Next: the user checks T8 live (and the `x-vercel-cache` header from T5); then T10 (recent chips and last-search persistence).
+- T8 confirmed live by the user. Node.js installed on the user's Mac; `npx vitest run` (121 tests) and `npx eslint .` passed on the full repo after T9.
+- T10 built: every search with results and every video played is recorded (`addSearch`, `addWatched`); the search view shows up to 8 recent-search chips and 8 recently-watched chips (each group has a Clear button that wipes that whole list); the last search and its results are saved (`saveLastSearch`, `loadLastSearch`, max 150 results) and restored into the watch-view sidebar after a reload, without a new API call. Back/Forward does not reshuffle history (only picking a video or loading a `?yt=` page records it). 35 history tests pass and lint is clean; headless browser run, 25 checks (chips, dedupe, cap 8, Clear, reload, new tab, fresh profile, blocked storage, 375 px). Live check by the user pending.
+- Next: the user checks T10 live (and the `x-vercel-cache` header from T5); then T11 (History menu).
 
 ---
 
@@ -176,10 +178,10 @@ No build step exists, so "Build succeeds" means the page loads without console e
 ## Task 10: Recent chips and last-search persistence
 **Description:** Record every watched video and search via the history store. Show the last 8 searches and last 8 watched videos as chips on the search view. Save the latest results and query so the watch-view sidebar survives a reload.
 **Acceptance criteria:**
-- [ ] Chips appear after use, persist across reloads, and clicking one runs or plays it
-- [ ] Reloading the watch view still shows the sidebar from the last search
+- [x] Chips appear after use, persist across reloads, and clicking one runs or plays it
+- [x] Reloading the watch view still shows the sidebar from the last search
 **Verification:**
-- [ ] Manual: search, watch, reload, close and reopen the tab; confirm chips and sidebar remain
+- [ ] Manual: search, watch, reload, close and reopen the tab; confirm chips and sidebar remain (headless browser check passed; live check pending)
 **Dependencies:** Tasks 7, 9
 **Files likely touched:** `src/app.js`, `src/history.js`, `index.html`, `style.css`
 **Estimated scope:** Small

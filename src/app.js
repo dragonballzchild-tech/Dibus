@@ -11,11 +11,17 @@ import {
   endMessage,
 } from "./search.js";
 import { sidebarTitle } from "./view.js";
+import { addWatched, addSearch, list as listHistory, clear as clearHistory, saveLastSearch, loadLastSearch } from "./history.js";
 
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
 const clearBtn = document.querySelector("#clear");
 const hint = document.querySelector("#hint");
+const recent = document.querySelector("#recent");
+const recentSearchesGroup = document.querySelector("#recent-searches-group");
+const recentSearches = document.querySelector("#recent-searches");
+const recentWatchedGroup = document.querySelector("#recent-watched-group");
+const recentWatched = document.querySelector("#recent-watched");
 const watch = document.querySelector("#watch");
 const frame = document.querySelector("#player-frame");
 const openLink = document.querySelector("#open-yt");
@@ -38,6 +44,8 @@ let currentId = null;
 let searchToken = 0; // lets us ignore a slow search that finishes after a newer one
 let showResults = false; // the results grid may be on screen (it is hidden while a video plays)
 let searchScrollY = 0; // where the search view was scrolled to when a video opened
+let hasRecent = false; // there is at least one recent chip to show
+const RECENT_LIMIT = 8; // chips per group
 
 function showHint(message) {
   hint.textContent = message;
@@ -50,9 +58,10 @@ function syncView() {
   document.body.dataset.view = watching ? "watch" : "search";
   watch.hidden = !watching;
   resultsSection.hidden = watching || !showResults;
+  recent.hidden = watching || !hasRecent; // chips live on the search view only
 }
 
-function play(id, { push = true } = {}) {
+function play(id, { push = true, record = push } = {}) {
   const previousId = currentId;
   if (previousId === null) searchScrollY = window.scrollY;
   currentId = id;
@@ -80,6 +89,13 @@ function play(id, { push = true } = {}) {
 
   syncView();
   markPlaying(id, { reveal: true });
+
+  if (record) {
+    // Keep the title we already know: from the loaded results, else from an earlier visit.
+    const known = feed.all.find((item) => item.id === id) ?? listHistory("watched").find((entry) => entry.id === id) ?? { id };
+    addWatched(known);
+    renderRecent();
+  }
 }
 
 function stop() {
@@ -92,10 +108,11 @@ function stop() {
   if (wasWatching) window.scrollTo(0, searchScrollY); // back to where the grid was
 }
 
-function syncFromUrl() {
+// `record` is true only for the first page load, so stepping Back and Forward does not reshuffle the history.
+function syncFromUrl({ record = false } = {}) {
   const raw = new URLSearchParams(location.search).get("yt");
   const id = raw ? parseVideoId(raw) : null;
-  if (id) play(id, { push: false });
+  if (id) play(id, { push: false, record });
   else stop();
 }
 
@@ -284,6 +301,14 @@ function showFeed(query, page) {
   if (feed.shown < feed.all.length) watchSentinel();
 }
 
+// Remembers a finished search: the history list, the chips and the results for the sidebar after a reload.
+function rememberSearch() {
+  if (feed.all.length === 0) return;
+  addSearch(feed.query);
+  saveLastSearch({ query: feed.query, results: feed.all });
+  renderRecent();
+}
+
 async function runSearch(rawQuery) {
   const query = normalizeQuery(rawQuery);
   const token = ++searchToken;
@@ -292,7 +317,10 @@ async function runSearch(rawQuery) {
   showHint("Searching…");
   try {
     const page = await searchVideos(query);
-    if (token === searchToken) showFeed(query, page);
+    if (token === searchToken) {
+      showFeed(query, page);
+      rememberSearch();
+    }
   } catch (error) {
     if (token === searchToken) showHint(errorMessage(error.code));
   }
@@ -312,6 +340,7 @@ async function loadMore() {
     const before = feed.all.length;
     feed.all = mergeResults(feed.all, page.results);
     updateSidebar(before);
+    saveLastSearch({ query: feed.query, results: feed.all });
     // A page with nothing new means we have reached the end, so stop offering more.
     feed.nextPageToken = feed.all.length > before ? page.nextPageToken : null;
     revealMore();
@@ -328,6 +357,55 @@ async function loadMore() {
 }
 
 loadMoreBtn.addEventListener("click", loadMore);
+
+// Recent chips: the last few searches and watched videos, newest first. Click one to run or play it again.
+function createChip(label, onClick) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.textContent = label;
+  chip.title = label;
+  chip.addEventListener("click", onClick);
+  const li = document.createElement("li");
+  li.append(chip);
+  return li;
+}
+
+function renderRecent() {
+  const searches = listHistory("searches").slice(0, RECENT_LIMIT);
+  const watched = listHistory("watched").slice(0, RECENT_LIMIT);
+
+  recentSearches.replaceChildren(
+    ...searches.map((entry) =>
+      createChip(entry.query, () => {
+        input.value = entry.query;
+        syncClear();
+        runSearch(entry.query);
+      }),
+    ),
+  );
+  recentSearchesGroup.hidden = searches.length === 0;
+
+  recentWatched.replaceChildren(
+    ...watched.map((entry) =>
+      createChip(entry.title || "YouTube video", () => {
+        play(entry.id);
+        window.scrollTo(0, 0);
+      }),
+    ),
+  );
+  recentWatchedGroup.hidden = watched.length === 0;
+
+  hasRecent = searches.length > 0 || watched.length > 0;
+  syncView();
+}
+
+for (const button of recent.querySelectorAll("[data-clear]")) {
+  button.addEventListener("click", () => {
+    clearHistory(button.dataset.clear);
+    renderRecent();
+  });
+}
 
 // The (×) button is shown only while the bar has text.
 function syncClear() {
@@ -368,7 +446,7 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-window.addEventListener("popstate", syncFromUrl);
+window.addEventListener("popstate", () => syncFromUrl());
 
 window.addEventListener("message", (event) => {
   const iframe = frame.querySelector("iframe");
@@ -377,4 +455,14 @@ window.addEventListener("message", (event) => {
 });
 
 syncClear(); // the browser may restore text into the bar after a reload
-syncFromUrl();
+
+// After a reload, bring back the last search so the watch-view sidebar is not empty. The grid stays hidden.
+const savedSearch = loadLastSearch();
+if (savedSearch) {
+  feed.query = savedSearch.query;
+  feed.all = savedSearch.results;
+  updateSidebar(0);
+}
+
+renderRecent();
+syncFromUrl({ record: true });

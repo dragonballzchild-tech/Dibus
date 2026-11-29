@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readJson, writeJson, removeKey } from "../src/storage.js";
-import { addWatched, addSearch, list, remove, clear, entryKey, MAX_ENTRIES } from "../src/history.js";
+import { addWatched, addSearch, list, remove, clear, entryKey, saveLastSearch, loadLastSearch, MAX_ENTRIES, MAX_SAVED_RESULTS } from "../src/history.js";
 
 // A tiny stand-in for localStorage that lives in memory.
 function fakeStorage(initial = {}) {
@@ -248,5 +248,73 @@ describe("entryKey", () => {
   it("is the id for videos and the lower-cased words for searches", () => {
     expect(entryKey("watched", { id: "dQw4w9WgXcQ" })).toBe("dQw4w9WgXcQ");
     expect(entryKey("searches", { query: "  Best   CARS " })).toBe("best cars");
+  });
+});
+
+describe("last search", () => {
+  const result = (n, extra = {}) => ({ id: String(n).padStart(11, "x"), title: `T${n}`, channel: "C", thumbnail: "https://i.example/t.jpg", publishedAt: "2026-01-01T00:00:00Z", ...extra });
+
+  it("saves and loads the query with its results", () => {
+    const storage = fakeStorage();
+    expect(saveLastSearch({ query: "  best   cars ", results: [result(1), result(2)] }, { storage })).toBe(true);
+    expect(loadLastSearch({ storage })).toEqual({ query: "best cars", results: [result(1), result(2)] });
+  });
+
+  it("replaces the previous last search", () => {
+    const storage = fakeStorage();
+    saveLastSearch({ query: "cars", results: [result(1)] }, { storage });
+    saveLastSearch({ query: "cats", results: [result(2)] }, { storage });
+    expect(loadLastSearch({ storage }).query).toBe("cats");
+  });
+
+  it("returns null when nothing is saved", () => {
+    expect(loadLastSearch({ storage: fakeStorage() })).toBeNull();
+  });
+
+  it("does not save an empty search, a bad query or empty results", () => {
+    const storage = fakeStorage();
+    saveLastSearch({ query: "cars", results: [result(1)] }, { storage });
+    expect(saveLastSearch({ query: "cats", results: [] }, { storage })).toBe(false);
+    expect(saveLastSearch({ query: "", results: [result(2)] }, { storage })).toBe(false);
+    expect(saveLastSearch({ query: "a".repeat(101), results: [result(2)] }, { storage })).toBe(false);
+    expect(saveLastSearch(undefined, { storage })).toBe(false);
+    expect(loadLastSearch({ storage }).query).toBe("cars"); // the earlier one is untouched
+  });
+
+  it("drops bad and duplicate results and unsafe thumbnails", () => {
+    const storage = fakeStorage();
+    saveLastSearch({ query: "x", results: [result(1), null, { id: "bad" }, { id: 12345678901 }, result(1, { title: "dup" }), result(2, { thumbnail: "javascript:alert(1)" })] }, { storage });
+    const saved = loadLastSearch({ storage });
+    expect(saved.results.map((r) => r.id)).toEqual([result(1).id, result(2).id]);
+    expect(saved.results[1].thumbnail).toBe("");
+  });
+
+  it("keeps at most 150 results", () => {
+    const storage = fakeStorage();
+    const many = Array.from({ length: 200 }, (_, n) => result(n + 1));
+    saveLastSearch({ query: "x", results: many }, { storage });
+    expect(MAX_SAVED_RESULTS).toBe(150);
+    expect(loadLastSearch({ storage }).results).toHaveLength(150);
+  });
+
+  it("treats corrupt or wrong-shaped data as no last search", () => {
+    for (const junk of ["{not json", "42", "null", '{"query":"x"}', '{"query":"x","results":[]}', '{"query":"","results":[{"id":"aaaaaaaaaaa"}]}']) {
+      expect(loadLastSearch({ storage: fakeStorage({ "dibus:last-search": junk }) })).toBeNull();
+    }
+  });
+
+  it("never crashes when storage is blocked", () => {
+    const storage = brokenStorage();
+    expect(saveLastSearch({ query: "x", results: [result(1)] }, { storage })).toBe(false);
+    expect(loadLastSearch({ storage })).toBeNull();
+  });
+
+  it("is forgotten by clear-everything but not by clearing one list", () => {
+    const storage = fakeStorage();
+    saveLastSearch({ query: "x", results: [result(1)] }, { storage });
+    clear("searches", { storage });
+    expect(loadLastSearch({ storage })).not.toBeNull();
+    clear(undefined, { storage });
+    expect(loadLastSearch({ storage })).toBeNull();
   });
 });

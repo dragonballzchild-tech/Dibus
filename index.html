@@ -26,6 +26,23 @@
     </form>
     <p id="hint" class="hint" role="status" hidden></p>
 
+    <section id="recent" class="recent" aria-label="Recent searches and watched videos" hidden>
+      <div id="recent-searches-group" class="chip-group" hidden>
+        <div class="chip-head">
+          <h2 class="chip-label">Recent searches</h2>
+          <button class="text-button" type="button" data-clear="searches">Clear</button>
+        </div>
+        <ul id="recent-searches" class="chips"></ul>
+      </div>
+      <div id="recent-watched-group" class="chip-group" hidden>
+        <div class="chip-head">
+          <h2 class="chip-label">Recently watched</h2>
+          <button class="text-button" type="button" data-clear="watched">Clear</button>
+        </div>
+        <ul id="recent-watched" class="chips"></ul>
+      </div>
+    </section>
+
     <div id="watch" class="watch" hidden>
       <section id="player" class="player" aria-label="Video player">
         <div id="player-frame" class="player-frame"></div>
