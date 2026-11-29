@@ -1,6 +1,6 @@
 # Dibus V1: Task List
 
-Spec: `SPEC.md` | Plan: `plan.md` (the spec, plan and this task list all live in the `ReadMeForAI` folder)
+Spec: `SPEC.md` | Plan: `plan.md` (the spec, plan and this task list all live in the `ReadMeForAI` folder and are kept in sync after every task)
 Commands: tests `npx vitest run`, local static preview `python3 -m http.server 8000`, lint `npx eslint .`, deploy by pushing to GitHub (Vercel deploys automatically). The server function is tested on the deployed Vercel URL (https://dibusian.vercel.app).
 No build step exists, so "Build succeeds" means the page loads without console errors.
 
@@ -17,7 +17,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T9 built: `src/storage.js` (safe localStorage wrapper) and `src/history.js` (`addWatched`, `addSearch`, `list`, `remove`, `clear`; newest first, duplicates move to the top, cap 200 per list, bad or blocked storage never throws). 26 new tests in `tests/history.test.js` pass and lint is clean (run on a scratch copy with only these files). Nothing uses it on the page yet; T10 wires it in.
 - T8 confirmed live by the user. Node.js installed on the user's Mac; `npx vitest run` (121 tests) and `npx eslint .` passed on the full repo after T9.
 - T10 built: every search with results and every video played is recorded (`addSearch`, `addWatched`); the search view shows up to 8 recent-search chips and 8 recently-watched chips (each group has a Clear button that wipes that whole list); the last search and its results are saved (`saveLastSearch`, `loadLastSearch`, max 150 results) and restored into the watch-view sidebar after a reload, without a new API call. Back/Forward does not reshuffle history (only picking a video or loading a `?yt=` page records it). 35 history tests pass and lint is clean; headless browser run, 25 checks (chips, dedupe, cap 8, Clear, reload, new tab, fresh profile, blocked storage, 375 px). Live check by the user pending.
-- Next: the user checks T10 live (and the `x-vercel-cache` header from T5); then T11 (History menu).
+- T11 built: the `History` button in the top bar opens a frosted drawer (full-screen sheet under 640 px) built on the native `<dialog>`: `Watched` and `Searches` tabs (Left/Right/Home/End switch tabs), newest first, "Today" / "Yesterday" / "Nov 27" labels, click an item to play or re-run it (the menu closes), per-item remove (×) that keeps the keyboard in place, and `Clear all` with a Yes/Cancel question that wipes both lists and the saved last search. Esc backs out of the question first and then closes; Tab loops inside; focus returns to the button. New `src/history-menu.js` (with the pure `dayLabel` helper), 6 new tests in `tests/history-menu.test.js`; 41 tests and lint pass on the changed files; headless browser run, 47 checks (desktop drawer, phone sheet, keyboard, focus loop, remove, clear all, reload, fresh profile, blocked storage). Live check by the user pending.
+- SPEC.md and plan.md brought in sync with T1 to T11 (project structure, Extras, decisions log, task ticks). They are updated together with this file after every task.
+- Next: the user checks T10 and T11 live (and the `x-vercel-cache` header from T5); then T12 (Copy link with the search).
 
 ---
 
@@ -185,18 +187,30 @@ No build step exists, so "Build succeeds" means the page loads without console e
 **Dependencies:** Tasks 7, 9
 **Files likely touched:** `src/app.js`, `src/history.js`, `index.html`, `style.css`
 **Estimated scope:** Small
+**Decisions made while building (already folded into the SPEC.md decisions log):**
+- Chips are text only and appear on the search view, not while a video plays.
+- Each group's `Clear` wipes that whole list with no confirmation (a default; easy to change).
+- A search is recorded only when it returns results; a video is recorded when picked or when a `?yt=` page first loads, not on Back/Forward.
+- The last search (up to 150 results) is restored into the sidebar only; the grid is not restored.
 
 ## Task 11: History menu (drawer / sheet)
 **Description:** Add the `History` button in the top bar. It opens a frosted panel (right drawer on desktop, full-screen sheet on phones) with `Watched` and `Searches` tabs, relative times, per-item remove (×) and a `Clear all` pill button with a confirmation step.
 **Acceptance criteria:**
-- [ ] Both tabs list items newest first; clicking an item plays or re-runs it and closes the panel
-- [ ] Remove one and Clear all (with confirm) work and persist after reload
-- [ ] Panel is keyboard accessible: focus trap, Esc closes, focus returns to the button
+- [x] Both tabs list items newest first; clicking an item plays or re-runs it and closes the panel
+- [x] Remove one and Clear all (with confirm) work and persist after reload
+- [x] Panel is keyboard accessible: focus trap, Esc closes, focus returns to the button
 **Verification:**
-- [ ] Manual: desktop and phone, keyboard-only pass, clear then reload
+- [x] `npx vitest run` passes (`tests/history-menu.test.js`: date labels)
+- [ ] Manual: desktop and phone, keyboard-only pass, clear then reload (headless browser check passed; live check pending)
 **Dependencies:** Tasks 9, 10
-**Files likely touched:** `src/history-menu.js`, `src/app.js`, `index.html`, `style.css`
+**Files likely touched:** `src/history-menu.js`, `src/app.js`, `index.html`, `style.css`, `tests/history-menu.test.js`
 **Estimated scope:** Medium
+**Decisions made while building (already folded into the SPEC.md decisions log):**
+- Built on the native `<dialog>` element; the History button is hidden in browsers without it.
+- `Clear all` wipes both lists and the saved last search (Claude's reading of "clear it all"), after a Yes/Cancel question.
+- Dates read "Today", "Yesterday", "Nov 27", and "Nov 27, 2025" for earlier years.
+- The panel uses a darker glass tint than other surfaces so text stays readable over thumbnails.
+- Opening the menu does not add a browser-history entry, so Back keeps stepping through videos.
 
 ## Task 12: Copy link with the search included
 **Description:** The Copy link button in the control strip copies `?yt=ID&q=<last query>`. On load, if `q` is present, run that search through the cached proxy to fill the sidebar.

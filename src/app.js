@@ -12,6 +12,7 @@ import {
 } from "./search.js";
 import { sidebarTitle } from "./view.js";
 import { addWatched, addSearch, list as listHistory, clear as clearHistory, saveLastSearch, loadLastSearch } from "./history.js";
+import { createHistoryMenu } from "./history-menu.js";
 
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
@@ -430,6 +431,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.defaultPrevented || event.isComposing) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (isTypingTarget(event.target)) return;
+  if (document.querySelector("dialog[open]")) return; // the History menu is open
   event.preventDefault(); // keeps the "/" out of the bar
   input.focus();
   input.select();
@@ -465,4 +467,19 @@ if (savedSearch) {
 }
 
 renderRecent();
+
+// The History button in the top bar. Picking an item closes the menu first, then plays or searches.
+createHistoryMenu({
+  onPlay: (id) => {
+    play(id);
+    window.scrollTo(0, 0);
+  },
+  onSearch: (query) => {
+    input.value = query;
+    syncClear();
+    runSearch(query);
+  },
+  onChange: renderRecent, // keep the chips in step when something is removed
+});
+
 syncFromUrl({ record: true });
