@@ -19,6 +19,7 @@ Dibus is a static, dark, frosted-glass YouTube watcher hosted free on Vercel. A 
 - **History in two small layers:** `history.js` holds the watched and search lists (200 each) plus the saved last search; `history-menu.js` is the drawer UI. `app.js` records items and renders the chips.
 - **History thumbnails cost no quota:** Watched rows load the saved thumbnail, or YouTube's standard image for the id, straight from YouTube's image servers; only `search.list` calls use the API quota.
 - **Share links are plain addresses** (`/?yt=ID&q=words`) built and read by `src/share.js`; opening one re-runs the search through the cached proxy, and skips it when the same search is already saved in the browser.
+- **Load speed without a build step:** `modulepreload` hints flatten the script download chain, fonts are preloaded and cached for 30 days (`vercel.json`), and the favicon is an inline SVG so the browser makes no extra request.
 - **History menu uses the native `<dialog>` element**, which gives the focus trap basics, Esc and focus return for free; a small Tab loop and an Esc-backs-out-of-confirm rule are added on top. The button is hidden in browsers without `<dialog>`.
 
 ## Dependency Graph
@@ -70,7 +71,7 @@ T1 scaffold + tokens + fonts
 - [ ] History, chips, sidebar persistence and shared links all work after reload and in a fresh browser profile
 
 ### Phase 4: Polish and launch
-- [ ] T13: Frosted glass fallbacks, accessibility and performance pass
+- [ ] T13: Frosted glass fallbacks, accessibility and performance pass (built and tested; real Lighthouse run on the live site pending)
 - [ ] T14: README, final manual checklist, production deploy
 
 ### Checkpoint: Complete
@@ -84,7 +85,7 @@ T1 scaffold + tokens + fonts
 | Free quota is about 100 uncached searches/day | Med | Search only on submit (no autocomplete), edge cache, sidebar reuses results, clear "limit reached" message that keeps paste-and-play working. `Load more` is an explicit button (each press costs 100 units) and loading stops at 150 results per search |
 | API key leaks into the repo or client code | High | Key only in Vercel environment variable; `.env.local` in `.gitignore` from T1; T5 and checkpoint verify it is absent from served files |
 | Some videos block embedding | Med | T3 detects the failure and shows the "Open on YouTube" fallback |
-| `backdrop-filter` is slow or unsupported on low-end phones | Low-Med | Limit glass to 3 surfaces plus the History panel; solid fallback via `@supports` and `prefers-reduced-transparency` (T13) |
+| `backdrop-filter` is slow or unsupported on low-end phones | Low-Med | Limit glass to 3 surfaces plus the History panel; solid fallback via `@supports` and `prefers-reduced-transparency` (done in T13) |
 | Google Cloud setup is unfamiliar to the user | Med | T4 is a guided walkthrough in `docs/GOOGLE_API_KEY.md`, current Console steps verified by web search at that time |
 | Terms of service: embeds must stay unmodified and link to YouTube | Med | Keep the standard embed, keep Open on YouTube link, no download or ad removal (already in SPEC.md Boundaries) |
 | localStorage blocked or full | Low | `storage.js` try/catch; history features degrade silently (checked with blocked storage in a headless browser) |

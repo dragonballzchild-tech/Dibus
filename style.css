@@ -57,6 +57,8 @@ html {
 }
 
 body {
+  display: flex; /* column, so the footer sits at the bottom of short pages (and the sticky top bar still works) */
+  flex-direction: column;
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-body);
@@ -129,6 +131,8 @@ body {
 }
 
 .page {
+  flex: 1 0 auto;
+  width: 100%;
   max-width: 1040px;
   margin: 0 auto;
 }
@@ -177,6 +181,8 @@ body {
 
 .searchbar:focus-within {
   border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .searchbar input {
@@ -287,7 +293,8 @@ body {
 }
 
 .text-button {
-  padding: 2px 4px;
+  margin: -6px -10px; /* the extra padding grows the tap area but not the layout */
+  padding: 8px 10px;
   font: 500 12px/1.4 var(--font-body);
   color: var(--cream-muted);
   background: none;
@@ -879,4 +886,63 @@ body[data-view="watch"] .page {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+/* Footer: minimal, deepest background */
+.footer {
+  padding: 20px var(--space-page);
+  font-size: 13px;
+  text-align: center;
+  color: var(--cream-muted);
+  background: var(--bg-deep);
+  border-top: 1px solid var(--glass-border);
+}
+
+.footer p {
+  margin: 0;
+}
+
+.footer a {
+  display: inline-block;
+  padding: 4px 2px; /* a comfortable tap size */
+  color: var(--cream);
+}
+
+.footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Preferences: solid surfaces instead of frosted glass, and no motion, when the person asks for it. */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .searchbar,
+  .strip,
+  .history {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .history::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high-contrast mode removes our colours, so the now-playing line needs a system colour. */
+@media (forced-colors: active) {
+  .row.is-playing::before {
+    background: Highlight;
+  }
 }

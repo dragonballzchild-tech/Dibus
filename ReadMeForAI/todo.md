@@ -22,7 +22,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - SPEC.md and plan.md brought in sync with T1 to T11 (project structure, Extras, decisions log, task ticks). They are updated together with this file after every task.
 - T10 and T11 confirmed live by the user; the recent chips stay as they are next to the History menu.
 - T12 built: a `Copy link` button (secondary pill with a copy icon) beside `Open on YouTube` copies `https://<site>/?yt=ID&q=<sidebar search>` (only `yt` when there is no search or it is over 100 characters); the label reads `Copied` for 2 seconds and is announced to screen readers; if the clipboard is refused or missing, a prompt shows the link. Opening a link with `q` fills the search bar and re-runs the search through the cached proxy (skipped when the same search is already saved here); `?q=` alone runs the search in the search view; too-long or blank `q` is ignored. New `src/share.js`, 12 new tests in `tests/share.test.js`; 53 unit tests in my scratch copy and lint pass; headless browser runs: 25 new checks (copy, fresh-browser friend, no extra request, errors, prompt fallback, 375 and 320 px) plus the 25 and 54 earlier checks still pass. Live check by the user pending.
-- Next: the user checks T12 live (and the `x-vercel-cache` header from T5); then T13 (polish, accessibility, performance).
+- T12 confirmed live by the user.
+- T13 built: solid fallbacks for `prefers-reduced-transparency`, all motion off under `prefers-reduced-motion`, Windows high-contrast line colour; a real focus ring on the search bar; bigger tap areas on small text buttons and the footer link; a hidden `h1`, meta description, inline SVG favicon, `modulepreload` hints; the footer from SPEC layout item 5 (it had no task, so it was added here); `vercel.json` caches fonts for 30 days. Checked in my sandbox: Lighthouse mobile (simulated) Performance 94 to 100, Accessibility 100, Best Practices 100, SEO 100 over several runs, 84 KiB transferred with the real fonts; axe-core clean on all 16 page states (desktop and phone); every text and focus-ring colour passes its contrast ratio, including the History panel over a white page; Tab reaches every control with a visible focus indicator in each state; 20 new headless browser checks pass and the earlier 25, 54 and 25 still pass; the new layout matches the old one at three widths. The real Lighthouse run on the live site and a screen-reader spot check are still pending.
+- Next: the user checks T12 and T13 live, runs Lighthouse on the live site and checks the `x-vercel-cache` header from T5; then T14 (README, final checklist, production deploy).
 
 ---
 
@@ -247,14 +249,20 @@ No build step exists, so "Build succeeds" means the page loads without console e
 ## Task 13: Frosted glass fallbacks, accessibility and performance pass
 **Description:** Add `@supports` and `prefers-reduced-transparency` fallbacks, `prefers-reduced-motion` handling, visible focus rings, ARIA labels on icon buttons, and verify contrast on glass surfaces. Run Lighthouse on mobile.
 **Acceptance criteria:**
-- [ ] Lighthouse mobile Performance and Accessibility are 90 or higher
-- [ ] Text on glass meets 4.5:1 contrast; every control reachable and operable by keyboard
-- [ ] Page weight before the first video is under 150 KB including fonts
+- [ ] Lighthouse mobile Performance and Accessibility are 90 or higher (sandbox runs: Performance 94 to 100, Accessibility 100; the live-site run is pending)
+- [x] Text on glass meets 4.5:1 contrast; every control reachable and operable by keyboard
+- [x] Page weight before the first video is under 150 KB including fonts (84 KiB transferred in the sandbox with the real fonts)
 **Verification:**
-- [ ] Lighthouse report saved; manual keyboard and screen-reader spot check
+- [ ] Lighthouse report saved; manual keyboard and screen-reader spot check (keyboard walk and axe-core done in the sandbox; the live Lighthouse run and a screen-reader check are pending)
 **Dependencies:** Tasks 8, 11, 12
-**Files likely touched:** `style.css`, `index.html`, `src/app.js`
+**Files likely touched:** `style.css`, `index.html`, `vercel.json`
 **Estimated scope:** Medium
+**Decisions made while building (already folded into the SPEC.md decisions log):**
+- The footer (SPEC layout item 5) had no task, so it was built here: "Dibus. Not affiliated with YouTube." plus a YouTube Terms of Service link.
+- The page uses a flex column so the footer sits at the bottom of short pages; the layout was compared with the old one at three widths and matched.
+- Fonts are cached for 30 days through a new `vercel.json`; nothing else is cached differently.
+- A Content-Security-Policy header was left out on purpose (risky to add without testing against the YouTube embed).
+- The video frame's own focus markers come from the YouTube player; the page cannot draw a ring around it.
 
 ## Task 14: README, final manual checklist, production deploy
 **Description:** Write `README.md` (setup, local dev, deploy, key rotation, privacy notes: history stays in the browser, queries pass through the proxy to YouTube's API, embeds still contact YouTube), run the manual checklist from SPEC.md, and deploy.

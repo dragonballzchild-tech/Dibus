@@ -43,7 +43,7 @@ Set API key secret:        Vercel dashboard → Project → Settings → Environ
 ## Project Structure
 
 ```
-index.html              → Page shell: search bar, recent chips, watch view (player + sidebar), results grid, History dialog
+index.html              → Page shell: search bar, recent chips, watch view (player + sidebar), results grid, footer, History dialog
 style.css               → Styles (mobile-first, dark theme only, design tokens as CSS variables)
 fonts/                  → Self-hosted woff2 font files (no third-party font requests)
 src/app.js              → Wires up UI events, view switching, URL param handling, recent chips
@@ -55,6 +55,7 @@ src/storage.js          → Safe localStorage wrapper (never throws; blocked sto
 src/history.js          → Watched and search history (200 per list) and the saved last search (for the sidebar)
 src/history-menu.js     → The History drawer/sheet (DOM wiring) and the "Today / Yesterday / date" label helper
 src/share.js            → Share link helpers: build the `?yt=ID&q=words` link, read `q` from the page address
+vercel.json             → Vercel setting: fonts are cached for 30 days (everything else keeps Vercel's default)
 api/search.js           → Vercel Function: proxies + caches YouTube API calls (thin handler)
 lib/search-core.js      → Search logic used by api/search.js (outside api/, because every file in api/ becomes its own function)
 tests/                  → Vitest unit tests
@@ -129,9 +130,10 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - **Thin line icons:** 1.5 px stroke, cream, for PiP, fullscreen, copy link, open on YouTube.
 - **Frosted glass** (where it fits, kept to 3 places plus the History panel): the sticky top bar, the search input, and the control strip under the player. The History panel is also frosted, with a darker tint so the text stays readable over thumbnails.
   - `background: rgba(237, 209, 188, 0.07)`, `backdrop-filter: blur(16px) saturate(140%)`, `border: 1px solid rgba(237, 209, 188, 0.14)`.
-  - Fallback to a solid `--surface` when `backdrop-filter` is unsupported or the user prefers reduced transparency.
+  - Fallback to a solid `--surface` when `backdrop-filter` is unsupported or the user prefers reduced transparency (built for the top bar, search bar, control strip and History panel).
   - Text on glass must keep a contrast ratio of at least 4.5:1.
-- **Motion:** subtle fade/translate on result load and card hover; disabled under `prefers-reduced-motion`.
+- **Motion:** subtle fade/translate on result load and card hover; every transition and animation is turned off under `prefers-reduced-motion`.
+- **Focus:** every control shows a 2 px accent focus ring when reached with the keyboard (the search bar rings the whole bar). The video frame's own focus markers come from the YouTube player and cannot be restyled.
 
 **Layout (mobile-first)**
 1. Sticky frosted top bar: `DIBUS` wordmark left, `History` button right (the single search bar already accepts links, so no separate paste control).
@@ -144,7 +146,7 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
    - A search made while watching refills the sidebar; the video keeps playing.
    - If there is no previous search (e.g. someone opens a plain `?yt=ID` link), the sidebar shows an empty state: "Search to fill this list".
    - Every video picked (from the grid, a sidebar row or a pasted link) adds a browser-history entry: Back goes to the previous video, and Back again returns to the search view.
-5. Footer: minimal, deep background, "Dibus. Not affiliated with YouTube." plus the link to YouTube's terms.
+5. Footer: minimal, deep background, "Dibus. Not affiliated with YouTube." plus a "YouTube Terms of Service" link (https://www.youtube.com/t/terms, opens in a new tab). It sits at the bottom of the window on short pages and after the content on long ones.
 
 **Extras included in V1**
 - **Clear (×) button** inside the search bar (visible when it has text).
@@ -168,6 +170,7 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - **Unit (Vitest):** `parseVideoId` covers watch, youtu.be, m.youtube, Shorts, Live, embed, bare ID, invalid input, URLs with extra params (`&t=30s`, `?si=`). Search result normalization covers missing fields. Reveal-in-batches, merge-without-duplicates and page-token handling are covered. Watch view helpers are covered. Share link building and reading (encoding, limits, round trip) is covered. The history store is covered (add, dedupe, cap at 200, remove, clear, corrupt or blocked storage, last search save and load), and so is the History menu's date label.
 - **Function test:** `lib/search-core.js` (and the thin `api/search.js` handler) tested with a mocked `fetch` (success, quota-exceeded 403, empty query, upstream error, page token).
 - **Page behavior:** checked in a headless browser with mocked search responses (view switching, sidebar, Back and Forward, layouts, chips, reload, History menu); these checks are run by hand and are not part of `npx vitest run`.
+- **Accessibility and performance (T13, run by hand, not in `npx vitest run`):** Lighthouse mobile and axe-core on every page state (search, results, watch view, History menu tabs and its Clear-all question, desktop and phone), a contrast calculation for every text and focus-ring colour on every surface, and a keyboard-only Tab walk through each state.
 - **Manual checklist before deploy:** paste a link, use `?yt=`, search, play a result, test a non-embeddable video, test on a phone, test fullscreen and PiP.
 - No coverage threshold; the parser and proxy must have tests.
 
@@ -212,6 +215,7 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - iOS Shortcut / share-sheet integration: nice to have after the site exists.
 - Ad blocking or ad skipping: not guaranteed, and not a goal of V1.
 - Fallback to Invidious/Piped when quota is exhausted: unreliable instances; revisit if quota becomes a real problem.
+- A Content-Security-Policy header: possible hardening after launch; not needed for V1 and risky to add without testing against YouTube's embed.
 - Closing the History menu with the phone's Back button: the menu does not add a browser-history entry, so Back keeps its video-stepping meaning.
 
 ## Decisions Log
@@ -242,6 +246,7 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - History menu (T11): Watched rows show a small thumbnail (loaded straight from YouTube's image servers, so it uses no API quota; lazy-loaded, no referrer sent), 112 px wide on desktop and 96 px on phones; native `<dialog>`; `Clear all` wipes both lists and the saved last search after a Yes/Cancel question (Claude's reading of "clear it all"); the panel uses a darker glass tint than the other surfaces for readable text; dates read "Today", "Yesterday", "Nov 27" and "Nov 27, 2025" (English format).
 
 - Copy link (T12): copies a full address from `location.origin`; the `q` is the search whose results are in the sidebar; a shared `q` is lower-cased and space-collapsed like the page's own searches so it shares cache entries; opening a shared link records that search in the visitor's history and fills the search bar (Claude's defaults, open to change).
+- Polish (T13): the footer was in this spec's layout but had no task, so it was built in T13; a hidden `h1` ("Dibus, a cookie-free YouTube watcher") gives the page a main heading; a meta description, an inline SVG favicon (no extra request, no 404) and `modulepreload` hints for the nine scripts were added; `vercel.json` caches fonts for 30 days; the search bar got a real focus ring; small text buttons and the footer link got bigger tap areas; `prefers-reduced-transparency`, `prefers-reduced-motion` and Windows high-contrast (`forced-colors`) are handled in CSS (Claude's defaults, open to change).
 
 ## Open Questions
 

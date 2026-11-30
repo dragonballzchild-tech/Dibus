@@ -6,9 +6,20 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#100b07">
   <title>Dibus</title>
+  <meta name="description" content="Dibus is a cookie-free YouTube watcher. Search or paste a link and watch without pop-ups, tracking or a recommendations sidebar.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23100b07'/%3E%3Ctext x='16' y='24' font-family='Impact,Arial Narrow,sans-serif' font-size='24' text-anchor='middle' fill='%23edd1bc'%3ED%3C/text%3E%3C/svg%3E">
   <link rel="preload" href="/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <link rel="modulepreload" href="/src/app.js">
+  <link rel="modulepreload" href="/src/parse.js">
+  <link rel="modulepreload" href="/src/player.js">
+  <link rel="modulepreload" href="/src/search.js">
+  <link rel="modulepreload" href="/src/view.js">
+  <link rel="modulepreload" href="/src/history.js">
+  <link rel="modulepreload" href="/src/history-menu.js">
+  <link rel="modulepreload" href="/src/storage.js">
+  <link rel="modulepreload" href="/src/share.js">
 </head>
 <body data-view="search">
   <header class="topbar">
@@ -17,6 +28,8 @@
   </header>
 
   <main class="page">
+    <h1 class="sr-only">Dibus, a cookie-free YouTube watcher</h1>
+    <noscript><p class="hint">Dibus needs JavaScript to search and play videos.</p></noscript>
     <form id="bar" class="searchbar" role="search" autocomplete="off">
       <label class="sr-only" for="q">Search YouTube or paste a link</label>
       <input id="q" name="q" type="text" placeholder="Search YouTube or paste a link" enterkeyhint="go" autocapitalize="off" spellcheck="false">
@@ -73,6 +86,10 @@
       </div>
     </section>
   </main>
+
+  <footer class="footer">
+    <p>Dibus. Not affiliated with YouTube. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a></p>
+  </footer>
 
   <dialog id="history-dialog" class="history" aria-labelledby="history-title">
     <div class="history-inner">
