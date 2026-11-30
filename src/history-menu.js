@@ -66,10 +66,15 @@ export function createHistoryMenu({ onPlay, onSearch, onChange }) {
     meta.className = "history-item-meta";
     meta.textContent = [kind === "watched" ? entry.channel : "", dayLabel(entry.at)].filter(Boolean).join(" · ");
 
+    const body = document.createElement("span");
+    body.className = "history-item-body";
+    body.append(title, meta);
+
     const open = document.createElement("button");
     open.type = "button";
     open.className = "history-item";
-    open.append(title, meta);
+    if (kind === "watched") open.append(createThumb(entry));
+    open.append(body);
     open.addEventListener("click", () => {
       dialog.close();
       if (kind === "watched") onPlay(entry.id);
@@ -95,6 +100,20 @@ export function createHistoryMenu({ onPlay, onSearch, onChange }) {
     li.className = "history-row";
     li.append(open, del);
     return li;
+  }
+
+  // Small picture for a watched video. Uses the thumbnail saved with it, or YouTube's standard image address
+  // for the video id (for example when only a link was pasted). Loading an image never uses the API quota.
+  function createThumb(entry) {
+    const img = document.createElement("img");
+    img.className = "history-thumb";
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.width = 112;
+    img.height = 63;
+    img.src = entry.thumbnail || `https://i.ytimg.com/vi/${entry.id}/mqdefault.jpg`;
+    return img;
   }
 
   function createCross() {

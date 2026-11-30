@@ -17,6 +17,7 @@ Dibus is a static, dark, frosted-glass YouTube watcher hosted free on Vercel. A 
 - **Result card data:** thumbnail, title, channel, relative published date. Duration is not in `search.list`, so it is left out of V1 (can be added later with `videos.list`, about 1 quota unit per call).
 - **Browser storage via one wrapper** (`storage.js`), wrapped in try/catch so private mode or blocked storage degrades gracefully instead of crashing. Everything read back is re-checked.
 - **History in two small layers:** `history.js` holds the watched and search lists (200 each) plus the saved last search; `history-menu.js` is the drawer UI. `app.js` records items and renders the chips.
+- **History thumbnails cost no quota:** Watched rows load the saved thumbnail, or YouTube's standard image for the id, straight from YouTube's image servers; only `search.list` calls use the API quota.
 - **History menu uses the native `<dialog>` element**, which gives the focus trap basics, Esc and focus return for free; a small Tab loop and an Esc-backs-out-of-confirm rule are added on top. The button is hidden in browsers without `<dialog>`.
 
 ## Dependency Graph
