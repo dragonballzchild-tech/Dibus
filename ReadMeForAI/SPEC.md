@@ -54,6 +54,7 @@ src/view.js             → Watch view helpers (sidebar heading)
 src/storage.js          → Safe localStorage wrapper (never throws; blocked storage just does not save)
 src/history.js          → Watched and search history (200 per list) and the saved last search (for the sidebar)
 src/history-menu.js     → The History drawer/sheet (DOM wiring) and the "Today / Yesterday / date" label helper
+src/share.js            → Share link helpers: build the `?yt=ID&q=words` link, read `q` from the page address
 api/search.js           → Vercel Function: proxies + caches YouTube API calls (thin handler)
 lib/search-core.js      → Search logic used by api/search.js (outside api/, because every file in api/ becomes its own function)
 tests/                  → Vitest unit tests
@@ -156,14 +157,15 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
   - Keyboard: Esc closes (and first backs out of the confirmation), Tab stays inside the panel, Left/Right/Home/End switch tabs, and focus returns to the History button on close.
   - Stored in `localStorage` only, capped at 200 entries per tab (oldest dropped). Nothing leaves the browser.
   - Duplicates collapse: re-watching or re-searching moves the item to the top instead of adding a new entry (searches match ignoring capital letters and extra spaces).
-- **Copy link** copies `?yt=ID&q=<last query>` so a friend sees the same sidebar. The page re-runs that search through the cached proxy.
+- **Copy link** (a secondary pill beside `Open on YouTube` in the control strip) copies the full address `?yt=ID&q=<sidebar search>` so a friend sees the same sidebar; `q` is left out when there is no search or it is longer than 100 characters. The button reads `Copied` for 2 seconds (announced to screen readers). If the browser refuses clipboard access, a prompt shows the link to copy by hand.
+- **Opening a shared link:** when the address has a usable `q` (1 to 100 characters), the page fills the search bar with it and re-runs that search through the cached proxy, so the sidebar fills in and the video keeps playing; the search is also recorded in that browser's history. A plain `?q=words` address (no `yt`) runs the search in the search view. If the same search was just saved in this browser, the page restores it instead and makes no request. Errors (for example the quota message) show in the usual hint and never stop the video.
 - **Last search persistence:** the most recent query and its results (up to 150) are saved in `localStorage` and restored into the watch-view sidebar after a reload, with no API call. Only the sidebar is restored; the results grid stays hidden until a new search.
 
 **Empty / error states:** styled in the same cream-on-dark language (e.g. "Nothing found", "Search limit reached for today, paste a link instead", "This video can't be embedded" with an Open on YouTube pill).
 
 ## Testing Strategy
 
-- **Unit (Vitest):** `parseVideoId` covers watch, youtu.be, m.youtube, Shorts, Live, embed, bare ID, invalid input, URLs with extra params (`&t=30s`, `?si=`). Search result normalization covers missing fields. Reveal-in-batches, merge-without-duplicates and page-token handling are covered. Watch view helpers are covered. The history store is covered (add, dedupe, cap at 200, remove, clear, corrupt or blocked storage, last search save and load), and so is the History menu's date label.
+- **Unit (Vitest):** `parseVideoId` covers watch, youtu.be, m.youtube, Shorts, Live, embed, bare ID, invalid input, URLs with extra params (`&t=30s`, `?si=`). Search result normalization covers missing fields. Reveal-in-batches, merge-without-duplicates and page-token handling are covered. Watch view helpers are covered. Share link building and reading (encoding, limits, round trip) is covered. The history store is covered (add, dedupe, cap at 200, remove, clear, corrupt or blocked storage, last search save and load), and so is the History menu's date label.
 - **Function test:** `lib/search-core.js` (and the thin `api/search.js` handler) tested with a mocked `fetch` (success, quota-exceeded 403, empty query, upstream error, page token).
 - **Page behavior:** checked in a headless browser with mocked search responses (view switching, sidebar, Back and Forward, layouts, chips, reload, History menu); these checks are run by hand and are not part of `npx vitest run`.
 - **Manual checklist before deploy:** paste a link, use `?yt=`, search, play a result, test a non-embeddable video, test on a phone, test fullscreen and PiP.
@@ -233,11 +235,14 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 - Watch view (built in T7): the results grid is hidden while a video plays; the sidebar lists every loaded result and grows when `Load more` is pressed; a search made while watching refills the sidebar and the video keeps playing; the page widens to 1320 px in the watch view.
 - Back button (user): every video picked, whether from the grid, a sidebar row or a pasted link, adds a history entry, so Back steps through the videos in order and then returns to the search view. (An earlier build replaced the entry on sidebar picks; the user asked for this instead.)
 - SPEC.md, plan.md and todo.md live together in the repo folder `ReadMeForAI` (user). Claude keeps all three in sync after every task (user).
+- Recent chips stay on the search page next to the History menu (user).
 - Clear (×) and `/` (T8): `/` is ignored while typing, with Ctrl/Cmd/Alt, and (added in T11) while the History menu is open.
 - Storage (T9): one safe wrapper, `src/storage.js`; entries read back from storage are re-checked, because `localStorage` can hold junk or be edited by hand. Only `https://` thumbnails are kept.
 - Recent chips and last search (T10): chips are text only; each group's `Clear` wipes that whole list with no confirmation (Claude's default, open to change); a video or search is recorded as described under Extras; the last search is restored into the sidebar only, not into the grid.
 - History menu (T11): Watched rows show a small thumbnail (loaded straight from YouTube's image servers, so it uses no API quota; lazy-loaded, no referrer sent), 112 px wide on desktop and 96 px on phones; native `<dialog>`; `Clear all` wipes both lists and the saved last search after a Yes/Cancel question (Claude's reading of "clear it all"); the panel uses a darker glass tint than the other surfaces for readable text; dates read "Today", "Yesterday", "Nov 27" and "Nov 27, 2025" (English format).
 
+- Copy link (T12): copies a full address from `location.origin`; the `q` is the search whose results are in the sidebar; a shared `q` is lower-cased and space-collapsed like the page's own searches so it shares cache entries; opening a shared link records that search in the visitor's history and fills the search bar (Claude's defaults, open to change).
+
 ## Open Questions
 
-- Now that the History menu exists, should the recent chips stay on the search page? (Both are in the spec, so both are built; asked the user.)
+None.

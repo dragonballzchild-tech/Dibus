@@ -13,6 +13,7 @@ import {
 import { sidebarTitle } from "./view.js";
 import { addWatched, addSearch, list as listHistory, clear as clearHistory, saveLastSearch, loadLastSearch } from "./history.js";
 import { createHistoryMenu } from "./history-menu.js";
+import { buildShareUrl, parseSharedQuery } from "./share.js";
 
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
@@ -26,6 +27,9 @@ const recentWatched = document.querySelector("#recent-watched");
 const watch = document.querySelector("#watch");
 const frame = document.querySelector("#player-frame");
 const openLink = document.querySelector("#open-yt");
+const copyBtn = document.querySelector("#copy-link");
+const copyLabel = document.querySelector("#copy-label");
+const copyStatus = document.querySelector("#copy-status");
 const playerError = document.querySelector("#player-error");
 const sidebarHeading = document.querySelector("#sidebar-title");
 const sidebarList = document.querySelector("#sidebar-list");
@@ -408,6 +412,27 @@ for (const button of recent.querySelectorAll("[data-clear]")) {
   });
 }
 
+// Copy link: the video plus the search whose results fill the sidebar, so a friend sees the same list.
+let copyTimer = 0;
+
+copyBtn.addEventListener("click", async () => {
+  const link = buildShareUrl(location.origin, currentId, feed.all.length > 0 ? feed.query : "");
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch {
+    window.prompt("Copy this link:", link); // no clipboard access (for example an insecure page): let the person copy it by hand
+    return;
+  }
+  copyLabel.textContent = "Copied";
+  copyStatus.textContent = "Link copied";
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copyLabel.textContent = "Copy link";
+    copyStatus.textContent = "";
+  }, 2000);
+});
+
 // The (×) button is shown only while the bar has text.
 function syncClear() {
   clearBtn.hidden = input.value === "";
@@ -483,3 +508,12 @@ createHistoryMenu({
 });
 
 syncFromUrl({ record: true });
+
+// A shared link (?yt=ID&q=words) or a plain ?q=words: run that search so the sidebar (or the grid) fills in.
+// Skipped when the same search was just restored from this browser, which saves a search request.
+const sharedQuery = parseSharedQuery(location.search);
+if (sharedQuery && sharedQuery !== feed.query) {
+  input.value = sharedQuery;
+  syncClear();
+  runSearch(sharedQuery);
+}

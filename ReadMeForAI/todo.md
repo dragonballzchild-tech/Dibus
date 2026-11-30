@@ -20,7 +20,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T11 built: the `History` button in the top bar opens a frosted drawer (full-screen sheet under 640 px) built on the native `<dialog>`: `Watched` and `Searches` tabs (Left/Right/Home/End switch tabs), newest first, "Today" / "Yesterday" / "Nov 27" labels, click an item to play or re-run it (the menu closes), per-item remove (×) that keeps the keyboard in place, and `Clear all` with a Yes/Cancel question that wipes both lists and the saved last search. Esc backs out of the question first and then closes; Tab loops inside; focus returns to the button. New `src/history-menu.js` (with the pure `dayLabel` helper), 6 new tests in `tests/history-menu.test.js`; 41 tests and lint pass on the changed files; headless browser run, 47 checks (desktop drawer, phone sheet, keyboard, focus loop, remove, clear all, reload, fresh profile, blocked storage). Live check by the user pending.
 - T11 follow-up (user request): Watched rows in the History menu show a small thumbnail (saved thumbnail, else `i.ytimg.com/vi/<id>/mqdefault.jpg`; lazy, no referrer, no API quota). 54 headless browser checks pass; lint clean.
 - SPEC.md and plan.md brought in sync with T1 to T11 (project structure, Extras, decisions log, task ticks). They are updated together with this file after every task.
-- Next: the user checks T10 and T11 live (and the `x-vercel-cache` header from T5); then T12 (Copy link with the search).
+- T10 and T11 confirmed live by the user; the recent chips stay as they are next to the History menu.
+- T12 built: a `Copy link` button (secondary pill with a copy icon) beside `Open on YouTube` copies `https://<site>/?yt=ID&q=<sidebar search>` (only `yt` when there is no search or it is over 100 characters); the label reads `Copied` for 2 seconds and is announced to screen readers; if the clipboard is refused or missing, a prompt shows the link. Opening a link with `q` fills the search bar and re-runs the search through the cached proxy (skipped when the same search is already saved here); `?q=` alone runs the search in the search view; too-long or blank `q` is ignored. New `src/share.js`, 12 new tests in `tests/share.test.js`; 53 unit tests in my scratch copy and lint pass; headless browser runs: 25 new checks (copy, fresh-browser friend, no extra request, errors, prompt fallback, 375 and 320 px) plus the 25 and 54 earlier checks still pass. Live check by the user pending.
+- Next: the user checks T12 live (and the `x-vercel-cache` header from T5); then T13 (polish, accessibility, performance).
 
 ---
 
@@ -184,7 +186,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] Chips appear after use, persist across reloads, and clicking one runs or plays it
 - [x] Reloading the watch view still shows the sidebar from the last search
 **Verification:**
-- [ ] Manual: search, watch, reload, close and reopen the tab; confirm chips and sidebar remain (headless browser check passed; live check pending)
+- [x] Manual: search, watch, reload, close and reopen the tab; confirm chips and sidebar remain (confirmed live by the user)
 **Dependencies:** Tasks 7, 9
 **Files likely touched:** `src/app.js`, `src/history.js`, `index.html`, `style.css`
 **Estimated scope:** Small
@@ -202,7 +204,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] Panel is keyboard accessible: focus trap, Esc closes, focus returns to the button
 **Verification:**
 - [x] `npx vitest run` passes (`tests/history-menu.test.js`: date labels)
-- [ ] Manual: desktop and phone, keyboard-only pass, clear then reload (headless browser check passed; live check pending)
+- [x] Manual: desktop and phone, keyboard-only pass, clear then reload (confirmed live by the user)
 **Dependencies:** Tasks 9, 10
 **Files likely touched:** `src/history-menu.js`, `src/app.js`, `index.html`, `style.css`, `tests/history-menu.test.js`
 **Estimated scope:** Medium
@@ -217,15 +219,22 @@ No build step exists, so "Build succeeds" means the page loads without console e
 ## Task 12: Copy link with the search included
 **Description:** The Copy link button in the control strip copies `?yt=ID&q=<last query>`. On load, if `q` is present, run that search through the cached proxy to fill the sidebar.
 **Acceptance criteria:**
-- [ ] Copied link includes `q` when a search exists, and only `yt` otherwise
-- [ ] Opening the link in a fresh browser profile shows the video and the matching sidebar
-- [ ] `q` is validated (max 100 chars) before use
+- [x] Copied link includes `q` when a search exists, and only `yt` otherwise
+- [x] Opening the link in a fresh browser profile shows the video and the matching sidebar
+- [x] `q` is validated (max 100 chars) before use
 **Verification:**
-- [ ] `npx vitest run` passes (link build and parse helpers)
-- [ ] Manual: open a copied link in a private window
+- [x] `npx vitest run` passes (link build and parse helpers)
+- [ ] Manual: open a copied link in a private window (headless browser check passed; live check pending)
 **Dependencies:** Task 7
-**Files likely touched:** `src/share.js`, `tests/share.test.js`, `src/app.js`
+**Files likely touched:** `src/share.js`, `tests/share.test.js`, `src/app.js`, `index.html`, `style.css`
 **Estimated scope:** Small
+**Decisions made while building (already folded into the SPEC.md decisions log):**
+- The button copies the full address from the page's own origin; `q` is the search whose results fill the sidebar.
+- A shared `q` is lower-cased and space-collapsed, like the page's own searches, so it shares cache entries.
+- Opening a shared link records that search in the visitor's history and fills the search bar.
+- If the same search is already saved in this browser, it is restored with no new request.
+- A plain `?q=words` address (no video) runs the search in the search view.
+- If the clipboard is refused, a prompt shows the link so it can be copied by hand.
 
 ### Checkpoint: Features complete
 - [ ] History, chips, sidebar persistence and shared links work after reload and in a fresh profile

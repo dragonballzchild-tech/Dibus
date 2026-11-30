@@ -369,10 +369,12 @@ body {
 
 .strip {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 16px;
   padding: 10px;
-  border-radius: 999px;
+  border-radius: 28px; /* a full pill when the buttons fit on one row, softly rounded if they wrap */
   background: var(--surface);
   border: 1px solid var(--glass-border);
 }
@@ -505,6 +507,16 @@ body {
   background: var(--surface);
   border: 1px solid var(--accent);
   border-radius: 16px;
+}
+
+/* Secondary pill (Copy link): dark, as the spec describes for secondary buttons */
+.pill-secondary {
+  color: var(--cream);
+  background: var(--pill-dark);
+}
+
+.pill-secondary .pill-arrow {
+  background: var(--bg-deep);
 }
 
 .pill:disabled {
