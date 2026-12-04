@@ -10,6 +10,7 @@ import { readJson, writeJson, removeKey } from "./storage.js";
 export const MAX_ENTRIES = 200; // per list; the oldest entries are dropped
 export const MAX_QUERY_LENGTH = 100; // same limit the search proxy enforces
 export const MAX_SAVED_RESULTS = 150; // the most results kept for the last search (same cap as a search)
+export const MAX_SAVED_DESCRIPTION = 300; // the short preview from a search; full descriptions are never saved
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const KEYS = { watched: "dibus:history:watched", searches: "dibus:history:searches" };
@@ -109,13 +110,17 @@ export function clear(kind, { storage } = {}) {
 function cleanResult(raw) {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !ID_RE.test(raw.id)) return null;
   const thumbnail = text(raw.thumbnail, 500);
-  return {
+  const result = {
     id: raw.id,
     title: text(raw.title, 300),
     channel: text(raw.channel, 200),
     thumbnail: thumbnail.startsWith("https://") ? thumbnail : "",
     publishedAt: text(raw.publishedAt, 40),
   };
+  // The short preview from the search, kept only when there is one (so older saved searches read back unchanged).
+  const description = text(raw.description, MAX_SAVED_DESCRIPTION);
+  if (description) result.description = description;
+  return result;
 }
 
 function cleanResults(raw) {
