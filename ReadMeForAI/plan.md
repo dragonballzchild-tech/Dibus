@@ -72,6 +72,8 @@ T1 scaffold + tokens + fonts
 
 ### Phase 4: Polish and launch
 - [ ] T13: Frosted glass fallbacks, accessibility and performance pass (built and tested; real Lighthouse run on the live site pending)
+- [ ] T13b: Watch view layout update — search bar centered in topbar, `1440px` watch container, auto-sizing title + actions card (code updated; local `vitest`/`eslint` & live visual check pending)
+- [ ] T13c: Video description — 0-quota `search.list` snippet + on-demand `GET /api/video?id=` (`videos.list`, 1 unit, `s-maxage=3600`), in-memory session cache, `textContent` + `pre-wrap` (decisions settled; UI placement waiting on user's Figma design)
 - [ ] T14: README, final manual checklist, production deploy
 
 ### Checkpoint: Complete
@@ -97,4 +99,4 @@ T1 scaffold + tokens + fonts
 - Everything else is sequential through the shared `app.js` wiring; avoid parallel edits to it.
 
 ## Open Questions
-None.
+- **T13c UI placement:** User is designing the description + `"Show more"` / `"Show less"` layout in Figma before UI implementation.

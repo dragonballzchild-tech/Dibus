@@ -376,14 +376,32 @@ body {
 
 .strip {
   display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+}
+
+.player-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+
+.strip-actions {
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 16px;
-  padding: 10px;
-  border-radius: 28px; /* a full pill when the buttons fit on one row, softly rounded if they wrap */
-  background: var(--surface);
-  border: 1px solid var(--glass-border);
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -531,15 +549,64 @@ body {
   cursor: progress;
 }
 
-/* Watch view: player and results sidebar. Stacked on small screens, side by side from 1024px. */
+/* Watch view: search bar moves into the centered topbar; player + sidebar fill a wider container. */
+body[data-view="watch"] .topbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+body[data-view="watch"] .topbar .searchbar {
+  grid-column: 1 / -1;
+  order: 3;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 4px 4px 4px 16px;
+}
+
+body[data-view="watch"] .topbar .searchbar input {
+  padding: 6px 0;
+}
+
+@media (min-width: 768px) {
+  body[data-view="watch"] .topbar {
+    grid-template-columns: 1fr minmax(0, 560px) 1fr;
+    gap: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  body[data-view="watch"] .topbar .wordmark {
+    justify-self: start;
+  }
+
+  body[data-view="watch"] .topbar .searchbar {
+    grid-column: auto;
+    order: 0;
+    max-width: 560px;
+  }
+
+  body[data-view="watch"] .topbar .topbar-btn {
+    justify-self: end;
+  }
+}
+
 body[data-view="watch"] .page {
-  max-width: 1320px;
+  max-width: 1440px;
+}
+
+body[data-view="watch"] .hint {
+  margin: 0 auto 16px;
 }
 
 .watch {
   display: grid;
   gap: 24px;
-  margin-top: 32px;
+  margin-top: 0;
 }
 
 .watch .player {
@@ -669,8 +736,8 @@ body[data-view="watch"] .page {
   /* Stays in view while the page scrolls; the list inside scrolls on its own. */
   .sidebar {
     position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 104px);
+    top: 84px;
+    max-height: calc(100vh - 108px);
   }
 }
 

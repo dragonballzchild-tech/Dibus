@@ -58,6 +58,8 @@ src/share.js            → Share link helpers: build the `?yt=ID&q=words` link,
 vercel.json             → Vercel setting: fonts are cached for 30 days (everything else keeps Vercel's default)
 api/search.js           → Vercel Function: proxies + caches YouTube API calls (thin handler)
 lib/search-core.js      → Search logic used by api/search.js (outside api/, because every file in api/ becomes its own function)
+api/video.js            → Vercel Function (planned T13c): proxies + caches YouTube videos.list for full descriptions
+lib/video-core.js       → Video detail logic used by api/video.js (outside api/)
 tests/                  → Vitest unit tests
 docs/GOOGLE_API_KEY.md  → Guide to creating the YouTube API key
 ReadMeForAI/            → SPEC.md (this document), plan.md, todo.md
@@ -140,7 +142,8 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 2. Hero: one large frosted search bar (accepts a search query or a YouTube link/ID), pill "Search" button.
 3. **Search view** (no video selected): hero search bar, chips for recent searches and recently watched videos, then the `RESULTS` grid (1 column on phones, 2 on tablets, 3 to 4 on desktop). The grid shows 12 cards first and reveals 12 more each time the bottom comes into view; once everything loaded is visible and YouTube has more, a `Load more` pill button fetches the next page (up to 150 results per search in total). Clicking a card switches to the watch view; the grid is hidden while a video plays and comes back, at the same scroll position, when the person goes Back.
 4. **Watch view** (video selected):
-   - Desktop (≥ 1024 px): two columns. Left: 16:9 rounded player and the frosted control strip (Open on YouTube, Copy link). Right: a sidebar titled with the search query (e.g. `RESULTS FOR "CARS"`) listing every result loaded so far (not only the 12 shown in the grid) as compact rows (small thumbnail, title, channel). The sidebar stays in view while the page scrolls and its list scrolls on its own. The playing video is highlighted with the lime accent line. Clicking a row swaps the video without losing the list or its scroll position. The page is wider in this view (up to 1320 px) so the player is not cramped.
+   - Top bar: the search bar moves from the page body into the center of the sticky top bar (`1fr minmax(0, 560px) 1fr` on screens ≥ 768 px; wraps onto a full-width second row inside the top bar below 768 px) and returns to the page body on the search view.
+   - Desktop (≥ 1024 px): two columns. Left: 16:9 rounded player and an auto-sizing frosted info/control card below it (Bebas Neue uppercase video title on top when known from search/history, hidden on unknown pasted links; Copy link and Open on YouTube pills bottom-right). Right: a sidebar titled with the search query (e.g. `RESULTS FOR "CARS"`) listing every result loaded so far (not only the 12 shown in the grid) as compact rows (small thumbnail, title, channel). The sidebar stays in view while the page scrolls and its list scrolls on its own. The playing video is highlighted with the lime accent line. Clicking a row swaps the video without losing the list or its scroll position. The page is wider in this view (up to 1440 px) so the player is not cramped.
    - Mobile/tablet: player on top, the same list stacked below it. Picking a row scrolls the page back up to the player.
    - The sidebar reuses the results already fetched, so it costs no extra API quota.
    - A search made while watching refills the sidebar; the video keeps playing.
@@ -247,7 +250,15 @@ The tiny lime-green line in the reference is a decorative accent; use sparingly 
 
 - Copy link (T12): copies a full address from `location.origin`; the `q` is the search whose results are in the sidebar; a shared `q` is lower-cased and space-collapsed like the page's own searches so it shares cache entries; opening a shared link records that search in the visitor's history and fills the search bar (Claude's defaults, open to change).
 - Polish (T13): the footer was in this spec's layout but had no task, so it was built in T13; a hidden `h1` ("Dibus, a cookie-free YouTube watcher") gives the page a main heading; a meta description, an inline SVG favicon (no extra request, no 404) and `modulepreload` hints for the nine scripts were added; `vercel.json` caches fonts for 30 days; the search bar got a real focus ring; small text buttons and the footer link got bigger tap areas; `prefers-reduced-transparency`, `prefers-reduced-motion` and Windows high-contrast (`forced-colors`) are handled in CSS (Claude's defaults, open to change).
+- Watch view layout update (T13b): moved `#bar` into `.topbar` while watching (`syncView()` moves the single form node rather than duplicating it, centered via CSS Grid at ≥ 768 px and wrapped below on narrower screens), widened `body[data-view="watch"] .page` to `1440px` with `.watch { margin-top: 0; }`, and upgraded `.strip` into an auto-sizing `24px`-radius card with `#video-title` (Bebas Neue uppercase, `textContent` from `feed.all` or watched history, hidden when unknown to avoid extra API requests) above `.strip-actions`.
+
+- Video description (T13c, planned):
+  - **0-quota preview:** `lib/search-core.js` already calls `search.list` with `part=snippet`, which includes a truncated `snippet.description` (~160 chars). Forward `description` in `normalizeItems()`, `feed.all`, and `saveLastSearch` (`localStorage`).
+  - **On-demand full description:** Add a dedicated `GET /api/video?id=<11-char ID>` endpoint (`api/video.js` + `lib/video-core.js`) calling `videos.list` (`part=snippet`, 1 quota unit) with `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` so repeat clicks hit Vercel's edge cache.
+  - **Raw pasted links / `?yt=ID`:** Keep page load at 0 extra quota; show a `"Load description"` button that calls `/api/video` only on click (and also populates `#video-title` if it was hidden).
+  - **Rendering & caching:** Render description via `textContent` with `white-space: pre-wrap` (no `innerHTML`, no linkifying URLs/timestamps in this pass). Cache fetched full descriptions in an in-memory `Map` for the current session only (do not persist full descriptions to `localStorage`).
+  - **UI placement:** Deferred — user will design the description + `"Show more"` / `"Show less"` layout in Figma first before UI implementation.
 
 ## Open Questions
 
-None.
+- **T13c UI placement:** Waiting on the user's Figma design for where the description block and `"Show more"` / `"Show less"` toggle sit in the watch view.

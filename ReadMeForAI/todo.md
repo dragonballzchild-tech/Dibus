@@ -24,7 +24,9 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T12 built: a `Copy link` button (secondary pill with a copy icon) beside `Open on YouTube` copies `https://<site>/?yt=ID&q=<sidebar search>` (only `yt` when there is no search or it is over 100 characters); the label reads `Copied` for 2 seconds and is announced to screen readers; if the clipboard is refused or missing, a prompt shows the link. Opening a link with `q` fills the search bar and re-runs the search through the cached proxy (skipped when the same search is already saved here); `?q=` alone runs the search in the search view; too-long or blank `q` is ignored. New `src/share.js`, 12 new tests in `tests/share.test.js`; 53 unit tests in my scratch copy and lint pass; headless browser runs: 25 new checks (copy, fresh-browser friend, no extra request, errors, prompt fallback, 375 and 320 px) plus the 25 and 54 earlier checks still pass. Live check by the user pending.
 - T12 confirmed live by the user.
 - T13 built: solid fallbacks for `prefers-reduced-transparency`, all motion off under `prefers-reduced-motion`, Windows high-contrast line colour; a real focus ring on the search bar; bigger tap areas on small text buttons and the footer link; a hidden `h1`, meta description, inline SVG favicon, `modulepreload` hints; the footer from SPEC layout item 5 (it had no task, so it was added here); `vercel.json` caches fonts for 30 days. Checked in my sandbox: Lighthouse mobile (simulated) Performance 94 to 100, Accessibility 100, Best Practices 100, SEO 100 over several runs, 84 KiB transferred with the real fonts; axe-core clean on all 16 page states (desktop and phone); every text and focus-ring colour passes its contrast ratio, including the History panel over a white page; Tab reaches every control with a visible focus indicator in each state; 20 new headless browser checks pass and the earlier 25, 54 and 25 still pass; the new layout matches the old one at three widths. The real Lighthouse run on the live site and a screen-reader spot check are still pending.
-- Next: the user checks T12 and T13 live, runs Lighthouse on the live site and checks the `x-vercel-cache` header from T5; then T14 (README, final checklist, production deploy).
+- T13b built (watch view layout update): moved `#bar` into `.topbar` when `data-view="watch"` (centered via CSS Grid at ≥ 768 px, wrapped to a second row on narrower screens, moved back into `.page` on search view), widened `body[data-view="watch"] .page` to `1440px` with `.watch { margin-top: 0; }` and `.sidebar { top: 84px; max-height: calc(100vh - 108px); }`, and upgraded `.strip` into an auto-sizing `24px`-radius card with `#video-title` (Bebas Neue uppercase via `textContent` from `feed.all` / watched history, hidden when unknown) above `.strip-actions`. `node --check src/app.js` passed; `npx vitest run`, `npx eslint .`, and live desktop/mobile visual + keyboard checks are still pending (the uploaded `node_modules` had macOS-only native binaries).
+- T13c planned (video description): architecture and caching decisions settled (0-quota `search.list` snippet in `normalizeItems`/`feed.all`/`saveLastSearch`; dedicated `GET /api/video?id=` via `api/video.js` + `lib/video-core.js` calling `videos.list` with `s-maxage=3600`; `"Load description"` on-click for raw `?yt=ID`/pasted links so page load stays 0-quota and fills `#video-title` too; `textContent` + `white-space: pre-wrap`; in-memory `Map` session cache for full descriptions). UI placement and styling are waiting on the user's Figma design.
+- Next: run `npx vitest run` and `npx eslint .` locally for T13b, wait for the user's Figma design for T13c UI placement (backend `api/video.js` + `lib/video-core.js` + `search-core.js` snippet forwarding can be built anytime), verify live (plus Lighthouse and `x-vercel-cache` from T5), then T14 (README, final checklist, production deploy).
 
 ---
 
@@ -263,6 +265,41 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - Fonts are cached for 30 days through a new `vercel.json`; nothing else is cached differently.
 - A Content-Security-Policy header was left out on purpose (risky to add without testing against the YouTube embed).
 - The video frame's own focus markers come from the YouTube player; the page cannot draw a ring around it.
+
+## Task 13b: Watch view layout update (topbar search, wider player, title + action card)
+**Description:** Move the search bar into the center of `.topbar` during watch view, widen the watch container to `1440px` with `0` top margin on `.watch`, and upgrade `.strip` into an auto-sizing Video Title + Actions card (`#video-title` in Bebas Neue uppercase above `.strip-actions`).
+**Acceptance criteria:**
+- [x] Single `#bar` moves into `.topbar` on `data-view="watch"` (centered at ≥ 768 px, wrapped below on < 768 px) and back to `.page` on `data-view="search"`; `/` shortcut and `(×)` clear keep working
+- [x] `.strip` displays `#video-title` via `textContent` when known from `feed.all` or watched history (including after `showFeed` on shared `?yt=&q=` links) and hides it when unknown
+- [x] `body[data-view="watch"] .page` is `1440px` with `.sidebar` sticky clearance updated (`top: 84px`)
+**Verification:**
+- [x] `node --check src/app.js` passes
+- [ ] `npx vitest run` and `npx eslint .` pass locally
+- [ ] Manual: check desktop and phone watch view (topbar centering, long wrapping title, unknown pasted link, Back to search view)
+**Dependencies:** Task 13
+**Files likely touched:** `index.html`, `src/app.js`, `style.css`
+**Estimated scope:** Small
+
+## Task 13c: Video description (0-quota snippet + on-demand full description)
+**Description:** Forward the truncated `snippet.description` (~160 chars) from `search.list` at 0 extra quota, and add a dedicated `GET /api/video?id=<ID>` endpoint (`api/video.js` + `lib/video-core.js`) calling `videos.list` (`part=snippet`, 1 quota unit) with edge caching when the user requests the full description.
+**Settled decisions:**
+- **Backend:** Dedicated `GET /api/video?id=<11-char ID>` (`api/video.js` + `lib/video-core.js`) with `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`. Validate `id` with `^[A-Za-z0-9_-]{11}$`, map errors (`quota_exceeded` / `upstream_error` / `bad_video_id`), never leak API key.
+- **0-quota preview:** Forward `description: decodeEntities(snippet.description).trim()` in `lib/search-core.js` `normalizeItems()`. Keep it in `feed.all` and `saveLastSearch` (`localStorage`).
+- **Raw pasted links / `?yt=ID`:** Keep page load at 0 extra quota; show a `"Load description"` button that calls `/api/video` only on click (and also populates `#video-title` if it was hidden).
+- **Rendering & caching:** Render with `textContent` and `white-space: pre-wrap` (no `innerHTML`, no linkifying URLs/timestamps in V1). Cache fetched full descriptions in an in-memory `Map` for the current session only (do not persist full text to `localStorage`).
+- **UI placement (BLOCKED on user):** User will design the description block and `"Show more"` / `"Show less"` toggle in Figma first before UI wiring.
+**Acceptance criteria:**
+- [ ] `lib/search-core.js` forwards truncated `snippet.description` (0 extra quota)
+- [ ] `GET /api/video?id=` validates video ID, calls `videos.list` (`part=snippet`), returns `{ id, title, channel, description }` with `s-maxage=3600`, and passes unit tests with mocked `fetch`
+- [ ] In-memory `Map` caches full descriptions per session; `localStorage` only stores the short snippet
+- [ ] UI matches the user's upcoming Figma design, renders via `textContent` + `white-space: pre-wrap`, and supports `"Load description"` on raw `?yt=ID` links (filling `#video-title` too)
+**Verification:**
+- [ ] `npx vitest run` passes (including `tests/video-core.test.js` and updated `tests/search-core.test.js`)
+- [ ] `npx eslint .` passes
+- [ ] Manual: search result shows truncated snippet, `"Show more"` fetches full text once (cached on repeat), raw `?yt=ID` stays 0-quota until `"Load description"` is clicked
+**Dependencies:** Task 13b, user's Figma design for UI placement
+**Files likely touched:** `lib/search-core.js`, `lib/video-core.js`, `api/video.js`, `src/video.js`, `src/app.js`, `index.html`, `style.css`, `tests/search-core.test.js`, `tests/video-core.test.js`
+**Estimated scope:** Medium
 
 ## Task 14: README, final manual checklist, production deploy
 **Description:** Write `README.md` (setup, local dev, deploy, key rotation, privacy notes: history stays in the browser, queries pass through the proxy to YouTube's API, embeds still contact YouTube), run the manual checklist from SPEC.md, and deploy.

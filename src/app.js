@@ -15,6 +15,9 @@ import { addWatched, addSearch, list as listHistory, clear as clearHistory, save
 import { createHistoryMenu } from "./history-menu.js";
 import { buildShareUrl, parseSharedQuery } from "./share.js";
 
+const topbar = document.querySelector(".topbar");
+const historyBtn = document.querySelector("#history-btn");
+const page = document.querySelector(".page");
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
 const clearBtn = document.querySelector("#clear");
@@ -30,6 +33,7 @@ const openLink = document.querySelector("#open-yt");
 const copyBtn = document.querySelector("#copy-link");
 const copyLabel = document.querySelector("#copy-label");
 const copyStatus = document.querySelector("#copy-status");
+const videoTitle = document.querySelector("#video-title");
 const playerError = document.querySelector("#player-error");
 const sidebarHeading = document.querySelector("#sidebar-title");
 const sidebarList = document.querySelector("#sidebar-list");
@@ -57,10 +61,21 @@ function showHint(message) {
   hint.hidden = !message;
 }
 
+function syncVideoTitle(id) {
+  const known = id ? (feed.all.find((item) => item.id === id) ?? listHistory("watched").find((entry) => entry.id === id)) : null;
+  videoTitle.textContent = known?.title ?? "";
+  videoTitle.hidden = !videoTitle.textContent;
+}
+
 // Search view: the results grid. Watch view: the player with the sidebar list next to it.
 function syncView() {
   const watching = currentId !== null;
   document.body.dataset.view = watching ? "watch" : "search";
+  if (watching) {
+    if (form.parentElement !== topbar) topbar.insertBefore(form, historyBtn);
+  } else if (form.parentElement !== page) {
+    page.insertBefore(form, hint);
+  }
   watch.hidden = !watching;
   resultsSection.hidden = watching || !showResults;
   recent.hidden = watching || !hasRecent; // chips live on the search view only
@@ -93,6 +108,7 @@ function play(id, { push = true, record = push } = {}) {
   if (push && id !== previousId) history.pushState({ id }, "", `?yt=${id}`);
 
   syncView();
+  syncVideoTitle(id);
   markPlaying(id, { reveal: true });
 
   if (record) {
@@ -108,6 +124,7 @@ function stop() {
   currentId = null;
   frame.replaceChildren();
   playerError.hidden = true;
+  syncVideoTitle(null);
   markPlaying(null);
   syncView();
   if (wasWatching) window.scrollTo(0, searchScrollY); // back to where the grid was
@@ -291,6 +308,7 @@ function showFeed(query, page) {
   resultsList.replaceChildren();
   moreError.hidden = true;
   updateSidebar(0);
+  if (currentId !== null) syncVideoTitle(currentId);
   showResults = feed.all.length > 0;
   syncView();
 

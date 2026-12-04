@@ -62,9 +62,12 @@
         <div id="player-frame" class="player-frame"></div>
         <p id="player-error" class="player-error" role="alert" hidden>This video can&rsquo;t be played here. Open it on YouTube instead.</p>
         <div class="strip">
-          <button id="copy-link" class="pill pill-secondary" type="button"><span id="copy-label">Copy link</span> <span class="pill-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></span></button>
-          <a id="open-yt" class="pill" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open on YouTube <span class="pill-arrow" aria-hidden="true">&rarr;</span></a>
-          <span id="copy-status" class="sr-only" role="status"></span>
+          <h2 id="video-title" class="player-title" hidden></h2>
+          <div class="strip-actions">
+            <button id="copy-link" class="pill pill-secondary" type="button"><span id="copy-label">Copy link</span> <span class="pill-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></span></button>
+            <a id="open-yt" class="pill" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open on YouTube <span class="pill-arrow" aria-hidden="true">&rarr;</span></a>
+            <span id="copy-status" class="sr-only" role="status"></span>
+          </div>
         </div>
       </section>
 
