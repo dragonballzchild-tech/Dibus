@@ -1013,3 +1013,87 @@ body[data-view="watch"] .hint {
     background: Highlight;
   }
 }
+
+
+/* Video description card (T13c): sits under the title and buttons strip. Its height follows its text. */
+.description {
+  margin-top: 16px;
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .description {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .description {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.description-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--cream);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.description-text.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.description-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.description.has-text .description-actions {
+  margin-top: 12px;
+}
+
+.description-error {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--cream-muted);
+}
+
+/* Ghost pill: outlined, no fill (Show more / Show less / Load description) */
+.pill-ghost {
+  min-height: 36px;
+  padding: 8px 18px;
+  font: 500 14px/1 var(--font-body);
+  color: var(--cream);
+  background: none;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pill-ghost:hover {
+  border-color: var(--accent);
+}
+
+.pill-ghost:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.pill-ghost:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

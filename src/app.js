@@ -1,3 +1,4 @@
+import { createDescription } from "./description.js";
 import { classifyInput, parseVideoId } from "./parse.js";
 import { embedUrl, watchUrl, isEmbedError, EMBED_ORIGIN } from "./player.js";
 import {
@@ -523,6 +524,13 @@ createHistoryMenu({
     runSearch(query);
   },
   onChange: renderRecent, // keep the chips in step when something is removed
+});
+
+createDescription({
+  frame,
+  titleEl: videoTitle,
+  after: document.querySelector(".strip"),
+  known: (id) => feed.all.find((item) => item.id === id) ?? null,
 });
 
 syncFromUrl({ record: true });
