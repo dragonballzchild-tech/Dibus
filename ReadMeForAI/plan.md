@@ -84,7 +84,7 @@ T1 scaffold + tokens + fonts
 
 ### Phase 5: Design refresh (user request, in this order)
 - [ ] T15: Sidebar videos about 2x bigger (Option B: vertical cards in the 360 px sidebar). Built and checked in a headless browser; live check pending
-- [ ] T16: Video title on the same row as the Copy link and Open on YouTube buttons
+- [ ] T16: Video title on the same row as the Copy link and Open on YouTube buttons. Built and checked in a headless browser; live check pending
 - [ ] T17: Homepage hero (a large DIBUS title above the search bar) and a calm page background
 
 ### Checkpoint: Design refresh

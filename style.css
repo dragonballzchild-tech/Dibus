@@ -374,10 +374,13 @@ body {
   border-radius: 16px;
 }
 
+/* Title on the left, buttons on the right, centred on one row (T16). The card is as tall as its content:
+   a long title wraps and the card grows; the buttons never shrink. Under 640 px the title sits above the buttons. */
 .strip {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
   margin-top: 16px;
   padding: 20px 24px;
   border-radius: var(--radius-card);
@@ -386,6 +389,8 @@ body {
 }
 
 .player-title {
+  flex: 1 1 0;
+  min-width: 0; /* lets a long or unbroken title wrap instead of pushing the buttons out */
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(22px, 2.4vw, 30px);
@@ -399,9 +404,26 @@ body {
 
 .strip-actions {
   display: flex;
+  flex: none; /* never shrinks */
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+  margin-left: auto; /* stays on the right when the title is hidden (unknown pasted link) */
+}
+
+@media (max-width: 639px) {
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .player-title {
+    flex: none;
+  }
+
+  .strip-actions {
+    margin-left: 0;
+  }
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
