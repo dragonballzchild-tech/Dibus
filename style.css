@@ -72,7 +72,7 @@ body {
    glows and a light vignette; no image, no animation. Glow strength is capped so the page stays darker than about
    #1a120c everywhere, and it is half as strong in the watch view so the video stays the focus. */
 body::before {
-  --glow: 0.17;
+  --glow: 0.06;
   --glow-y: 16%;
   content: "";
   position: fixed;
@@ -86,8 +86,20 @@ body::before {
 }
 
 body[data-view="watch"]::before {
-  --glow: 0.035;
+  --glow: 0.03;
   --glow-y: 0%;
+}
+
+/* Film grain (T17, optional): an extremely faint noise tile drawn by the browser from a tiny inline SVG (no extra
+   request, no image file). Static and inert. To switch it off, delete this rule. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='.2 .2 .2 0 0 .2 .2 .2 0 0 .2 .2 .2 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Homepage hero (T17): a large DIBUS title, a one-line tagline and the search bar below. Shown on the search view
