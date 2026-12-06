@@ -65,11 +65,69 @@ body {
   font-size: 16px;
   line-height: 1.5;
   color: var(--cream);
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgba(157, 104, 64, 0.18), transparent 70%),
-    var(--bg);
-  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Page background (T17): a calm warm spotlight on one fixed layer, so it never scrolls or repaints. Two very soft
+   glows and a light vignette; no image, no animation. Glow strength is capped so the page stays darker than about
+   #1a120c everywhere, and it is half as strong in the watch view so the video stays the focus. */
+body::before {
+  --glow: 0.07;
+  --glow-y: 16%;
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.35) 100%),
+    radial-gradient(900px 560px at 50% var(--glow-y), rgba(157, 104, 64, var(--glow)), transparent 70%),
+    radial-gradient(700px 480px at 0% 104%, rgba(237, 209, 188, calc(var(--glow) * 0.6)), transparent 70%);
+}
+
+body[data-view="watch"]::before {
+  --glow: 0.035;
+  --glow-y: 0%;
+}
+
+/* Homepage hero (T17): a large DIBUS title, a one-line tagline and the search bar below. Shown on the search view
+   only while no results are on screen. The glow behind it is the page background above. */
+.hero {
+  margin: clamp(16px, 6vh, 64px) 0 8px;
+  text-align: center;
+  animation: hero-in 0.6s ease both;
+}
+
+.hero-title {
+  margin: 0;
+  padding-left: 0.08em; /* balances the letter-spacing that trails the last letter */
+  font-family: var(--font-display);
+  font-size: clamp(72px, 14vw, 168px);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+
+.hero-tagline {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cream-muted);
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Frosted glass surface. Solid fallback when backdrop-filter is unsupported. */
@@ -374,13 +432,14 @@ body {
   border-radius: 16px;
 }
 
-/* Title on the left, buttons on the right, centred on one row (T16). The card is as tall as its content:
-   a long title wraps and the card grows; the buttons never shrink. Under 640 px the title sits above the buttons. */
+/* Title and buttons (T16). By default the title sits above the buttons. The card is as tall as its content:
+   a long title wraps and the card grows. The two sit on one row, title left and buttons right, only when the
+   player column is wide enough for both: from 768 px up to the side-by-side layout, and again from 1180 px,
+   where the 360 px sidebar has taken its share. */
 .strip {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
+  flex-direction: column;
+  gap: 16px;
   margin-top: 16px;
   padding: 20px 24px;
   border-radius: var(--radius-card);
@@ -389,8 +448,6 @@ body {
 }
 
 .player-title {
-  flex: 1 1 0;
-  min-width: 0; /* lets a long or unbroken title wrap instead of pushing the buttons out */
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(22px, 2.4vw, 30px);
@@ -404,25 +461,27 @@ body {
 
 .strip-actions {
   display: flex;
-  flex: none; /* never shrinks */
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
-  margin-left: auto; /* stays on the right when the title is hidden (unknown pasted link) */
 }
 
-@media (max-width: 639px) {
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 1180px) {
   .strip {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
   }
 
   .player-title {
-    flex: none;
+    flex: 1 1 0;
+    min-width: 0; /* lets a long or unbroken title wrap instead of pushing the buttons out */
   }
 
   .strip-actions {
-    margin-left: 0;
+    flex: none; /* never shrinks */
+    margin-left: auto; /* stays on the right when the title is hidden (unknown pasted link) */
   }
 }
 

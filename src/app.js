@@ -19,6 +19,7 @@ import { buildShareUrl, parseSharedQuery } from "./share.js";
 const topbar = document.querySelector(".topbar");
 const historyBtn = document.querySelector("#history-btn");
 const page = document.querySelector(".page");
+const hero = document.querySelector("#hero");
 const form = document.querySelector("#bar");
 const input = document.querySelector("#q");
 const clearBtn = document.querySelector("#clear");
@@ -53,6 +54,7 @@ const wide = window.matchMedia("(min-width: 1024px)");
 let currentId = null;
 let searchToken = 0; // lets us ignore a slow search that finishes after a newer one
 let showResults = false; // the results grid may be on screen (it is hidden while a video plays)
+let searching = false; // a search is in flight, so the hero stays out of the way until it answers
 let searchScrollY = 0; // where the search view was scrolled to when a video opened
 let hasRecent = false; // there is at least one recent chip to show
 const RECENT_LIMIT = 8; // chips per group
@@ -80,6 +82,7 @@ function syncView() {
   watch.hidden = !watching;
   resultsSection.hidden = watching || !showResults;
   recent.hidden = watching || !hasRecent; // chips live on the search view only
+  hero.hidden = watching || showResults || searching; // the big title shows on an empty home view only
 }
 
 function play(id, { push = true, record = push } = {}) {
@@ -338,16 +341,22 @@ async function runSearch(rawQuery) {
   const query = normalizeQuery(rawQuery);
   const token = ++searchToken;
   showResults = false;
+  searching = true;
   syncView();
   showHint("Searching…");
   try {
     const page = await searchVideos(query);
     if (token === searchToken) {
+      searching = false;
       showFeed(query, page);
       rememberSearch();
     }
   } catch (error) {
-    if (token === searchToken) showHint(errorMessage(error.code));
+    if (token === searchToken) {
+      searching = false;
+      syncView();
+      showHint(errorMessage(error.code));
+    }
   }
 }
 
@@ -487,6 +496,7 @@ form.addEventListener("submit", (event) => {
   const result = classifyInput(input.value);
   if (result.type === "video") {
     searchToken++; // cancel any search still in flight
+    searching = false;
     play(result.id);
   } else if (result.type === "search") {
     runSearch(result.query);
