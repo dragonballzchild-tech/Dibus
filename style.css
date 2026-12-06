@@ -1,4 +1,4 @@
-	/* Dibus: dark espresso theme. Tokens sampled from the design reference. */
+/* Dibus: dark espresso theme. Tokens sampled from the design reference. */
 
 @font-face {
   font-family: "Bebas Neue";
@@ -633,10 +633,13 @@ body[data-view="watch"] .hint {
   text-overflow: ellipsis;
 }
 
+/* Stacked under the player (below 1024 px): a grid of cards, as many columns as fit. From 1024 px it is one column (see below). */
 .sidebar-list {
   position: relative;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: 8px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -651,13 +654,14 @@ body[data-view="watch"] .hint {
   color: var(--cream-muted);
 }
 
+/* A sidebar video (T15): a vertical card with the thumbnail across the full width, then title and channel. */
 .row {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
-  padding: 8px 8px 8px 14px;
+  padding: 8px 8px 12px 12px; /* the wider left edge leaves room for the now-playing line */
   font: inherit;
   color: var(--cream);
   text-align: left;
@@ -696,12 +700,12 @@ body[data-view="watch"] .hint {
 .row-thumb {
   display: block;
   flex: none;
-  width: 120px;
+  width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   background: var(--bg-deep);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .row-body {
@@ -711,19 +715,20 @@ body[data-view="watch"] .hint {
 
 .row-title {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .row-meta {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--cream-muted);
 }
 
@@ -731,6 +736,11 @@ body[data-view="watch"] .hint {
   .watch {
     grid-template-columns: minmax(0, 1fr) 360px;
     align-items: start;
+  }
+
+  /* Beside the player the cards form one column. */
+  .sidebar-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Stays in view while the page scrolls; the list inside scrolls on its own. */

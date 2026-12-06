@@ -206,6 +206,7 @@ function appendCards(from, to) {
 const rows = new Map(); // video id -> row button
 let playingRow = null;
 
+// A sidebar video is a vertical card: thumbnail across the full width, then the title, then channel and date.
 function createRow(item) {
   const row = document.createElement("button");
   row.type = "button";
@@ -216,8 +217,8 @@ function createRow(item) {
   thumb.alt = "";
   thumb.loading = "lazy";
   thumb.referrerPolicy = "no-referrer";
-  thumb.width = 120;
-  thumb.height = 68;
+  thumb.width = 320;
+  thumb.height = 180;
   if (item.thumbnail) thumb.src = item.thumbnail;
 
   const title = document.createElement("span");
@@ -226,7 +227,7 @@ function createRow(item) {
 
   const meta = document.createElement("span");
   meta.className = "row-meta";
-  meta.textContent = item.channel;
+  meta.textContent = [item.channel, formatRelativeDate(item.publishedAt)].filter(Boolean).join(" · ");
 
   const body = document.createElement("span");
   body.className = "row-body";
