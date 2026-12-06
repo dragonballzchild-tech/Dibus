@@ -6,6 +6,7 @@
 import { cachedVideo, loadVideo, descriptionView, videoErrorMessage } from "./video.js";
 
 const EMBED_ID_RE = /\/embed\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/;
+const NO_DESCRIPTION = "This video has no description.";
 const idOf = (iframe) => iframe?.src?.match(EMBED_ID_RE)?.[1] ?? null;
 
 /**
@@ -54,15 +55,17 @@ export function createDescription({ frame, known = () => null, titleEl = null, a
   // The button label depends on what we know: nothing (Load description), a preview (Show more fetches), or the full text.
   function render() {
     const view = descriptionView(known(currentId), cachedVideo(currentId));
-    // A video that really has no description (full details came back empty) says so instead of showing an empty card.
-    const body = view.mode === "full" && !view.text ? "This video has no description." : view.text;
+    // A video with no description says so at once, with no button, instead of showing an empty card.
+    const noDescription = view.mode === "empty" || (view.mode === "full" && !view.text);
+    const body = noDescription ? NO_DESCRIPTION : view.text;
     const hasText = body !== "";
     text.textContent = body;
     text.hidden = !hasText;
-    text.classList.toggle("is-clamped", hasText && !expanded);
-    card.classList.toggle("has-text", hasText);
+    text.classList.toggle("is-clamped", hasText && !expanded && !noDescription);
 
-    if (view.mode === "none") {
+    if (noDescription) {
+      button.hidden = true;
+    } else if (view.mode === "none") {
       button.textContent = busy ? "Loading…" : "Load description";
       button.hidden = false;
     } else if (view.mode === "preview") {
@@ -73,6 +76,7 @@ export function createDescription({ frame, known = () => null, titleEl = null, a
       // A short full text fits in two lines, so no toggle is needed (measured with the clamp on).
       button.hidden = !overflows();
     }
+    card.classList.toggle("has-text", hasText && !button.hidden); // the gap above the button only when there is a button
     button.disabled = busy;
     card.dataset.mode = view.mode;
   }

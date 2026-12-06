@@ -13,10 +13,14 @@ describe("search results carry the short description", () => {
     const [item] = normalizeItems({ items: [raw("dQw4w9WgXcQ", "  Tom &amp; Jerry&#39;s trip  ")] });
     expect(item.description).toBe("Tom & Jerry's trip");
   });
-  it("leaves the key out when YouTube sent none, so older shapes stay valid", () => {
-    for (const description of [undefined, "", "   "]) {
+  it("leaves the key out when YouTube sent no description field, so older shapes stay valid", () => {
+    const [item] = normalizeItems({ items: [raw("dQw4w9WgXcQ", undefined)] });
+    expect(Object.hasOwn(item, "description")).toBe(false);
+  });
+  it("keeps an empty description as an empty string: the video has none", () => {
+    for (const description of ["", "   "]) {
       const [item] = normalizeItems({ items: [raw("dQw4w9WgXcQ", description)] });
-      expect(Object.hasOwn(item, "description")).toBe(false);
+      expect(item.description).toBe("");
     }
   });
 });
@@ -28,6 +32,13 @@ describe("the saved last search keeps the preview", () => {
     const storage = fakeStorage();
     saveLastSearch({ query: "x", results: [result(1, { description: "Preview text" })] }, { storage });
     expect(loadLastSearch({ storage }).results[0].description).toBe("Preview text");
+  });
+  it("keeps an empty description (the video has none) through a reload", () => {
+    const storage = fakeStorage();
+    saveLastSearch({ query: "x", results: [result(1, { description: "" })] }, { storage });
+    const saved = loadLastSearch({ storage }).results[0];
+    expect(Object.hasOwn(saved, "description")).toBe(true);
+    expect(saved.description).toBe("");
   });
   it("reads an older save without descriptions unchanged", () => {
     const storage = fakeStorage();

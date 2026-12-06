@@ -1,7 +1,7 @@
 # Dibus V1: Task List
 
 Spec: `SPEC.md` | Plan: `plan.md` (the spec, plan and this task list all live in the `ReadMeForAI` folder and are kept in sync after every task)
-Commands: tests `npx vitest run`, local static preview `python3 -m http.server 8000`, lint `npx eslint .`, deploy by pushing to GitHub (Vercel deploys automatically). The server function is tested on the deployed Vercel URL (https://dibusian.vercel.app).
+Commands: tests `npx vitest run`, local static preview `python3 -m http.server 8000`, lint `npx eslint .`, deploy by pushing to GitHub (Vercel deploys automatically). The server functions are tested on the deployed Vercel URL (https://dibusian.vercel.app).
 No build step exists, so "Build succeeds" means the page loads without console errors.
 
 ## Status (updated)
@@ -21,12 +21,14 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - T11 follow-up (user request): Watched rows in the History menu show a small thumbnail (saved thumbnail, else `i.ytimg.com/vi/<id>/mqdefault.jpg`; lazy, no referrer, no API quota). 54 headless browser checks pass; lint clean.
 - SPEC.md and plan.md brought in sync with T1 to T11 (project structure, Extras, decisions log, task ticks). They are updated together with this file after every task.
 - T10 and T11 confirmed live by the user; the recent chips stay as they are next to the History menu.
-- T12 built: a `Copy link` button (secondary pill with a copy icon) beside `Open on YouTube` copies `https://<site>/?yt=ID&q=<sidebar search>` (only `yt` when there is no search or it is over 100 characters); the label reads `Copied` for 2 seconds and is announced to screen readers; if the clipboard is refused or missing, a prompt shows the link. Opening a link with `q` fills the search bar and re-runs the search through the cached proxy (skipped when the same search is already saved here); `?q=` alone runs the search in the search view; too-long or blank `q` is ignored. New `src/share.js`, 12 new tests in `tests/share.test.js`; 53 unit tests in my scratch copy and lint pass; headless browser runs: 25 new checks (copy, fresh-browser friend, no extra request, errors, prompt fallback, 375 and 320 px) plus the 25 and 54 earlier checks still pass. Live check by the user pending.
+- T12 built: a `Copy link` button (secondary pill with a copy icon) beside `Open on YouTube` copies `https://<site>/?yt=ID&q=<sidebar search>` (only `yt` when there is no search or it is over 100 characters); the label reads `Copied` for 2 seconds and is announced to screen readers; if the clipboard is refused or missing, a prompt shows the link. Opening a link with `q` fills the search bar and re-runs the search through the cached proxy (skipped when the same search is already saved here); `?q=` alone runs the search in the search view; too-long or blank `q` is ignored. New `src/share.js`, 12 new tests in `tests/share.test.js`; 53 unit tests in my scratch copy and lint pass; headless browser runs: 25 new checks (copy, fresh-browser friend, no extra request, errors, prompt fallback, 375 and 320 px) plus the 25 and 54 earlier checks still pass.
 - T12 confirmed live by the user.
 - T13 built: solid fallbacks for `prefers-reduced-transparency`, all motion off under `prefers-reduced-motion`, Windows high-contrast line colour; a real focus ring on the search bar; bigger tap areas on small text buttons and the footer link; a hidden `h1`, meta description, inline SVG favicon, `modulepreload` hints; the footer from SPEC layout item 5 (it had no task, so it was added here); `vercel.json` caches fonts for 30 days. Checked in my sandbox: Lighthouse mobile (simulated) Performance 94 to 100, Accessibility 100, Best Practices 100, SEO 100 over several runs, 84 KiB transferred with the real fonts; axe-core clean on all 16 page states (desktop and phone); every text and focus-ring colour passes its contrast ratio, including the History panel over a white page; Tab reaches every control with a visible focus indicator in each state; 20 new headless browser checks pass and the earlier 25, 54 and 25 still pass; the new layout matches the old one at three widths. The real Lighthouse run on the live site and a screen-reader spot check are still pending.
-- T13b built (watch view layout update): moved `#bar` into `.topbar` when `data-view="watch"` (centered via CSS Grid at ≥ 768 px, wrapped to a second row on narrower screens, moved back into `.page` on search view), widened `body[data-view="watch"] .page` to `1440px` with `.watch { margin-top: 0; }` and `.sidebar { top: 84px; max-height: calc(100vh - 108px); }`, and upgraded `.strip` into an auto-sizing `24px`-radius card with `#video-title` (Bebas Neue uppercase via `textContent` from `feed.all` / watched history, hidden when unknown) above `.strip-actions`. `node --check src/app.js` passed; `npx vitest run`, `npx eslint .`, and live desktop/mobile visual + keyboard checks are still pending (the uploaded `node_modules` had macOS-only native binaries).
-- T13c planned (video description): architecture and caching decisions settled (0-quota `search.list` snippet in `normalizeItems`/`feed.all`/`saveLastSearch`; dedicated `GET /api/video?id=` via `api/video.js` + `lib/video-core.js` calling `videos.list` with `s-maxage=3600`; `"Load description"` on-click for raw `?yt=ID`/pasted links so page load stays 0-quota and fills `#video-title` too; `textContent` + `white-space: pre-wrap`; in-memory `Map` session cache for full descriptions). UI placement and styling are waiting on the user's Figma design.
-- Next: run `npx vitest run` and `npx eslint .` locally for T13b, wait for the user's Figma design for T13c UI placement (backend `api/video.js` + `lib/video-core.js` + `search-core.js` snippet forwarding can be built anytime), verify live (plus Lighthouse and `x-vercel-cache` from T5), then T14 (README, final checklist, production deploy).
+- T13b: the search bar now sits in the top bar while watching (centered at ≥ 768 px, a second row below that), the watch container is `1440px` and the player is bigger; these are live. The title was NOT placed beside the Copy link button as the Figma frame shows: the code still has `#video-title` above `.strip-actions`. That row layout is now T16. `node --check src/app.js` passed; `npx vitest run` and `npx eslint .` for T13b are still pending on the user's side.
+- T13c: the backend was found already in the repo (`api/video.js`, `lib/video-core.js`, `src/video.js`, `description` forwarded by `lib/search-core.js` and saved by `src/history.js`, with `tests/video-core.test.js`, `tests/video-handler.test.js`, `tests/video.test.js`, `tests/description-fields.test.js`); this file had still listed it as planned. The description card UI was built from the user's Figma frame (node `8-151`): new `src/description.js` (own markup, follows the player frame, one call from `app.js`) plus a CSS block (`.description`, `.pill-ghost`) at the end of `style.css`. Verified in a scratch copy: 42 unit tests pass; 46 headless browser checks at 1000 and 375 px (Load description, Show more and Show less, no call before a click, one call per video, quota error and retry, empty description, a slow load for a video left behind, card hides when watching stops, no sideways overflow, card height equals its content, title strip grows when a long title wraps). The user has pushed the files; live check and the user's `npx vitest run` and `npx eslint .` are pending. The user dropped the channel name and icon idea.
+- T13c follow-up (user request): a video with no description now shows "This video has no description." at once with no button. `lib/search-core.js` and `src/history.js` keep an empty description as an empty string (a missing field still means unknown), `descriptionView` has a new "empty" mode, and `src/description.js` shows the message without a click and without a spare gap under it; a pasted link still waits for `Load description` (0 quota on page load) and then shows the same message with no button. Verified in a scratch copy: 42 unit tests pass and 46 headless browser checks pass at 1000 and 375 px. Six files changed (see Task 13c). The user decided the card keeps opening expanded after a load, and the small top-bar wordmark stays in T17.
+- Design round planned (user request, not built): T15 sidebar videos about 2x bigger, T16 title on the same row as Copy link, T17 homepage with a big title above the search bar; T14 stays last and ends with a final verification and clutter audit of every file.
+- T15 uses Option B and the T17 direction is approved for now (user); T17 also covers the page background (SPEC.md, Design, Page background). Next: the user copies the six updated T13c files and runs `npx vitest run` and `npx eslint .` and checks T13c live; then build T15, T16, T17 one at a time; then T14. Still open from before: live Lighthouse and `x-vercel-cache` from T5.
 
 ---
 
@@ -142,7 +144,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] Layout switches correctly at the 1024 px breakpoint; empty-sidebar state shows for plain links
 **Verification:**
 - [x] `npx vitest run` passes (`tests/view.test.js`: sidebar heading text)
-- [ ] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view
+- [x] Manual: desktop two-column, phone stacked, rapid row clicking, browser back button returns to the search view (confirmed live by the user)
 **Dependencies:** Task 6b
 **Files likely touched:** `src/app.js`, `src/view.js`, `tests/view.test.js`, `index.html`, `style.css`
 **Estimated scope:** Medium
@@ -151,7 +153,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - The sidebar lists every loaded result (it grows when `Load more` is pressed in the grid), not only the 12 shown.
 - Every video picked (from the grid, the sidebar or a pasted link) adds a browser-history entry, so Back steps through the videos in order and reaches the search view after the first one (user's choice).
 - A search made while watching refills the sidebar and the video keeps playing.
-- The page is wider in the watch view (up to 1320 px) so the player is not cramped next to the sidebar.
+- The page is wider in the watch view (up to 1320 px then; 1440 px since T13b) so the player is not cramped next to the sidebar.
 
 ### Checkpoint: Core flow
 - [ ] Search, click, watch with sidebar works on the live URL and on a phone
@@ -168,7 +170,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] (×) clears the text and refocuses the input
 - [x] `/` focuses the bar and does not insert a "/" character; ignored inside inputs
 **Verification:**
-- [ ] Manual: both behaviors on desktop; (×) on a phone (headless browser check passed; live check pending)
+- [x] Manual: both behaviors on desktop; (×) on a phone (confirmed live by the user)
 **Dependencies:** Task 6
 **Files likely touched:** `src/app.js`, `index.html`, `style.css`
 **Estimated scope:** Small
@@ -228,7 +230,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - [x] `q` is validated (max 100 chars) before use
 **Verification:**
 - [x] `npx vitest run` passes (link build and parse helpers)
-- [ ] Manual: open a copied link in a private window (headless browser check passed; live check pending)
+- [x] Manual: open a copied link in a private window (confirmed live by the user)
 **Dependencies:** Task 7
 **Files likely touched:** `src/share.js`, `tests/share.test.js`, `src/app.js`, `index.html`, `style.css`
 **Estimated scope:** Small
@@ -246,7 +248,7 @@ No build step exists, so "Build succeeds" means the page loads without console e
 
 ---
 
-## Phase 4: Polish and launch
+## Phase 4: Polish and description
 
 ## Task 13: Frosted glass fallbacks, accessibility and performance pass
 **Description:** Add `@supports` and `prefers-reduced-transparency` fallbacks, `prefers-reduced-motion` handling, visible focus rings, ARIA labels on icon buttons, and verify contrast on glass surfaces. Run Lighthouse on mobile.
@@ -266,51 +268,121 @@ No build step exists, so "Build succeeds" means the page loads without console e
 - A Content-Security-Policy header was left out on purpose (risky to add without testing against the YouTube embed).
 - The video frame's own focus markers come from the YouTube player; the page cannot draw a ring around it.
 
-## Task 13b: Watch view layout update (topbar search, wider player, title + action card)
-**Description:** Move the search bar into the center of `.topbar` during watch view, widen the watch container to `1440px` with `0` top margin on `.watch`, and upgrade `.strip` into an auto-sizing Video Title + Actions card (`#video-title` in Bebas Neue uppercase above `.strip-actions`).
+## Task 13b: Watch view layout update (topbar search, wider player, title card)
+**Description:** Move the search bar into the center of `.topbar` during watch view, widen the watch container to `1440px` with `0` top margin on `.watch`, and upgrade `.strip` into an auto-sizing card with `#video-title` (Bebas Neue uppercase). The search bar and the wider player are live. The title sits above the buttons in the code, not beside them as in the Figma frame; that part is now Task 16.
 **Acceptance criteria:**
 - [x] Single `#bar` moves into `.topbar` on `data-view="watch"` (centered at ≥ 768 px, wrapped below on < 768 px) and back to `.page` on `data-view="search"`; `/` shortcut and `(×)` clear keep working
 - [x] `.strip` displays `#video-title` via `textContent` when known from `feed.all` or watched history (including after `showFeed` on shared `?yt=&q=` links) and hides it when unknown
 - [x] `body[data-view="watch"] .page` is `1440px` with `.sidebar` sticky clearance updated (`top: 84px`)
 **Verification:**
 - [x] `node --check src/app.js` passes
-- [ ] `npx vitest run` and `npx eslint .` pass locally
+- [ ] `npx vitest run` and `npx eslint .` pass locally (the user will run them)
 - [ ] Manual: check desktop and phone watch view (topbar centering, long wrapping title, unknown pasted link, Back to search view)
 **Dependencies:** Task 13
 **Files likely touched:** `index.html`, `src/app.js`, `style.css`
 **Estimated scope:** Small
 
 ## Task 13c: Video description (0-quota snippet + on-demand full description)
-**Description:** Forward the truncated `snippet.description` (~160 chars) from `search.list` at 0 extra quota, and add a dedicated `GET /api/video?id=<ID>` endpoint (`api/video.js` + `lib/video-core.js`) calling `videos.list` (`part=snippet`, 1 quota unit) with edge caching when the user requests the full description.
+**Description:** Show the video's description under the title-and-actions card: the short `search.list` preview at no extra quota first, the full text on request through `GET /api/video?id=` (`videos.list`, 1 quota unit, edge-cached). The backend was already in the repo; this task added the card.
 **Settled decisions:**
-- **Backend:** Dedicated `GET /api/video?id=<11-char ID>` (`api/video.js` + `lib/video-core.js`) with `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`. Validate `id` with `^[A-Za-z0-9_-]{11}$`, map errors (`quota_exceeded` / `upstream_error` / `bad_video_id`), never leak API key.
-- **0-quota preview:** Forward `description: decodeEntities(snippet.description).trim()` in `lib/search-core.js` `normalizeItems()`. Keep it in `feed.all` and `saveLastSearch` (`localStorage`).
-- **Raw pasted links / `?yt=ID`:** Keep page load at 0 extra quota; show a `"Load description"` button that calls `/api/video` only on click (and also populates `#video-title` if it was hidden).
-- **Rendering & caching:** Render with `textContent` and `white-space: pre-wrap` (no `innerHTML`, no linkifying URLs/timestamps in V1). Cache fetched full descriptions in an in-memory `Map` for the current session only (do not persist full text to `localStorage`).
-- **UI placement (BLOCKED on user):** User will design the description block and `"Show more"` / `"Show less"` toggle in Figma first before UI wiring.
+- **Backend (already built):** `api/video.js` + `lib/video-core.js` with `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`; `id` validated with `^[A-Za-z0-9_-]{11}$`; errors `quota_exceeded` / `upstream_error` / `bad_video_id` / `video_not_found`; the key never leaks. `videos.list` text is not entity-decoded.
+- **0-quota preview:** `lib/search-core.js` forwards `description` (left out when empty); `src/history.js` saves it (300-character cap) so the sidebar keeps it after a reload.
+- **Raw pasted links / `?yt=ID`:** page load stays at 0 extra quota; the card offers `Load description`, which calls `/api/video` on click and also fills `#video-title` when it was hidden.
+- **Rendering and caching:** `textContent` plus `white-space: pre-wrap`, no `innerHTML`, no clickable links; full text kept in an in-memory `Map` for the tab only (100 at most).
+- **No description (user):** when the search result already carries an empty description the card shows "This video has no description." at once, with no button and no request; `search.list` empty descriptions are kept as an empty string (a missing field still means unknown). On a pasted link it appears after `Load description`, with no button. After a load the card stays expanded (user: keep it).
+- **UI (built from the Figma frame `8-151`):** `src/description.js` builds the card and follows the player frame; the CSS block (`.description`, `.pill-ghost`) goes at the end of `style.css`; `app.js` gets one import and one `createDescription(...)` call.
+- **Dropped by the user:** channel name or icon under the player.
 **Acceptance criteria:**
-- [ ] `lib/search-core.js` forwards truncated `snippet.description` (0 extra quota)
-- [ ] `GET /api/video?id=` validates video ID, calls `videos.list` (`part=snippet`), returns `{ id, title, channel, description }` with `s-maxage=3600`, and passes unit tests with mocked `fetch`
-- [ ] In-memory `Map` caches full descriptions per session; `localStorage` only stores the short snippet
-- [ ] UI matches the user's upcoming Figma design, renders via `textContent` + `white-space: pre-wrap`, and supports `"Load description"` on raw `?yt=ID` links (filling `#video-title` too)
+- [x] `lib/search-core.js` forwards the truncated `snippet.description` (0 extra quota)
+- [x] `GET /api/video?id=` validates the id, calls `videos.list` (`part=snippet`), returns `{ id, title, channel, description }` with `s-maxage=3600`, and passes unit tests with mocked `fetch`
+- [x] An in-memory `Map` caches full descriptions per session; `localStorage` only stores the short preview
+- [ ] The card matches the Figma design, renders via `textContent` + `white-space: pre-wrap`, and supports `Load description` on raw `?yt=ID` links (live check pending)
 **Verification:**
-- [ ] `npx vitest run` passes (including `tests/video-core.test.js` and updated `tests/search-core.test.js`)
-- [ ] `npx eslint .` passes
-- [ ] Manual: search result shows truncated snippet, `"Show more"` fetches full text once (cached on repeat), raw `?yt=ID` stays 0-quota until `"Load description"` is clicked
-**Dependencies:** Task 13b, user's Figma design for UI placement
-**Files likely touched:** `lib/search-core.js`, `lib/video-core.js`, `api/video.js`, `src/video.js`, `src/app.js`, `index.html`, `style.css`, `tests/search-core.test.js`, `tests/video-core.test.js`
+- [x] Unit tests for the video functions and the description fields pass in the scratch copy (42)
+- [x] Headless browser checks of the card (46) pass at 1000 and 375 px
+- [ ] `npx vitest run` and `npx eslint .` pass on the user's machine
+- [ ] Manual (live): `/api/video?id=dQw4w9WgXcQ` returns title, channel and description (confirms plain text, no entity decoding); a search result shows its preview; `Show more` fetches the full text once and a repeat is instant; a raw `?yt=ID` link makes no `/api/video` call until `Load description` is clicked
+**Dependencies:** Task 13b
+**Files likely touched:** `src/description.js` (new), `style.css`, `src/app.js`, `lib/search-core.js`, `src/history.js`, `src/video.js`, `tests/description-fields.test.js`, `tests/video.test.js` (plus the backend files that already exist)
 **Estimated scope:** Medium
 
-## Task 14: README, final manual checklist, production deploy
-**Description:** Write `README.md` (setup, local dev, deploy, key rotation, privacy notes: history stays in the browser, queries pass through the proxy to YouTube's API, embeds still contact YouTube), run the manual checklist from SPEC.md, and deploy.
+### Checkpoint: Description
+- [ ] The card works live on desktop and a phone; the user's tests and lint pass
+- [ ] Review with human before the design refresh
+
+---
+
+## Phase 5: Design refresh (user request; build in this order, one at a time)
+
+## Task 15: Sidebar videos about 2x bigger
+**Description:** Make every video in the watch-view sidebar about twice as big so it is easy to recognise. Option B (chosen by the user): keep the 360 px sidebar, so the player stays large, and turn each item into a vertical card with a full-width thumbnail (about 330 px wide, well over the current 120 px), the title at 16 px (three lines at most), and the channel and relative date underneath. Below 1024 px the stacked list becomes a grid of cards (`repeat(auto-fill, minmax(240px, 1fr))`). Option A (horizontal rows, 240 px thumbnails, sidebar about 520 px wide) was the alternative and was not chosen.
+**Acceptance criteria:**
+- [x] The user picked Option B (vertical cards), and SPEC.md, plan.md and this file say so
+- [ ] Each sidebar item is about 2x its old size, with the now-playing lime line, focus ring and `aria-current` unchanged
+- [ ] The sidebar still sticks while the page scrolls and its list scrolls on its own; picking a row keeps the list and its scroll position
+**Verification:**
+- [ ] `npx vitest run` and `npx eslint .` pass
+- [ ] Headless browser checks at 1440, 1280, 1024, 768 and 375 px: player width is acceptable, no sideways overflow, long titles clamp, rapid row clicking works, the playing row stays in view
+- [ ] Manual: desktop and phone, with a search of 50 or more results
+**Dependencies:** Task 13c
+**Files likely touched:** `style.css`, `src/app.js` (`createRow` thumbnail size and markup), `SPEC.md`, `plan.md`, `todo.md`
+**Estimated scope:** Medium
+
+## Task 16: Video title on the same row as the Copy link button
+**Description:** Change the title-and-actions card under the player so the title is on the left and the `Copy link` and `Open on YouTube` pills are on the right of one row, centred vertically, as in the Figma frame `8-151`. The card keeps hugging its content: a long title wraps onto more lines and the card grows, and the buttons never shrink. Below 640 px the title sits above the buttons. When the title is unknown (a pasted link) the buttons stay on the right.
+**Acceptance criteria:**
+- [ ] At 1024 px and wider the title and both buttons share one row, matching the Figma frame
+- [ ] A long or unbroken title wraps without squeezing the buttons, and the card is exactly as tall as its content (no fixed height)
+- [ ] Below 640 px the title is above the buttons; with no known title the buttons sit on the right and nothing looks empty
+**Verification:**
+- [ ] `npx vitest run` and `npx eslint .` pass
+- [ ] Headless browser checks at 1440, 1024, 768 and 375 px with a short, a very long and an unbroken title, and with no title: card height equals its content
+- [ ] Manual: desktop and phone; the description card below still lines up
+**Dependencies:** Task 15
+**Files likely touched:** `style.css` (and `index.html` only if the markup order needs a change)
+**Estimated scope:** Small
+
+## Task 17: Homepage hero (big title) and page background
+**Description:** Replace the plain homepage with a hero: a large `DIBUS` title (Bebas Neue, uppercase, `clamp(72px, 14vw, 168px)`, wide letter-spacing) above the search bar, a one-line small-caps tagline ("Watch YouTube without the noise", text open to change) and a soft warm glow behind it made with CSS only. It shows only on the search view while no results are on screen and hides when results or a video appear. A gentle fade-up on load that is off under `prefers-reduced-motion`. The hero title becomes the page's only `h1` (the old visually hidden one is removed, and the accessible name keeps "a cookie-free YouTube watcher"). The user approved this direction for now. The task also adds the page background: a calm warm glow (two soft radial glows and a light vignette on one fixed, non-scrolling layer, half strength in the watch view, no animation, no image; optional faint grain off by default), described in SPEC.md under Design (Page background).
+**Acceptance criteria:**
+- [ ] The hero shows the large title above the search bar (direction approved by the user for now)
+- [ ] It hides once results or a video are on screen and comes back on the empty home view (for example after clearing history or opening `/`)
+- [ ] No new image or font file; the page stays under 150 KB before the first video; there is exactly one `h1`
+- [ ] The page background does not scroll or repaint (fixed layer), has no animation, stays darker than about `#1a120c`, and is half as strong in the watch view
+**Verification:**
+- [ ] `npx vitest run` and `npx eslint .` pass
+- [ ] Lighthouse mobile Performance and Accessibility are 90 or higher; axe-core is clean on the home, results, watch and History states; contrast passes for the tagline and for text on every glass surface over the new background
+- [ ] Headless browser checks at 1440, 1024, 768, 375 and 320 px: the title never overflows or wraps badly, reduced-motion turns the animation off
+**Dependencies:** Task 16
+**Files likely touched:** `index.html`, `style.css`, `src/app.js` (`syncView` shows or hides the hero)
+**Estimated scope:** Medium
+
+### Checkpoint: Design refresh
+- [ ] Watch view and homepage checked at 1440, 1280, 1024, 768 and 375 px; all tests, lint and headless browser checks pass
+- [ ] Review with human (compare with the Figma frames) before T14
+
+---
+
+## Phase 6: Launch (always the last task)
+
+## Task 14: README, final manual checklist, production deploy, final audit
+**Description:** Write `README.md` (setup, local dev, deploy, key rotation, privacy notes: history stays in the browser, queries pass through the proxy to YouTube's API, embeds still contact YouTube, and the Node version needed: Vitest 5 needs Node 22.12 or newer and ESLint 10 needs 20.19 or newer), run the manual checklist from SPEC.md, deploy, and finish with a final verification and clutter audit of every file.
 **Acceptance criteria:**
 - [ ] A new person can set up and deploy from the README alone
 - [ ] Every item in SPEC.md Success Criteria is checked off
+- [ ] The final audit (below) is done and its findings are fixed
 **Verification:**
 - [ ] Full manual checklist on desktop and phone against the production URL
-**Dependencies:** Task 13
-**Files likely touched:** `README.md`
-**Estimated scope:** Small
+- [ ] **Final audit, the very last step of the whole plan.** Run `npx vitest run` and `npx eslint .`, then open every file in the repo and look for clutter:
+  - [ ] Unused code: functions, exports, variables and imports nothing uses (a search for each name), except exports that only tests use on purpose
+  - [ ] Unused CSS: rules whose class is not in `index.html` or built in `src/*.js` (for example `.muted`) and rules declared twice (for example `.page`); checked with a headless browser run over every page state
+  - [ ] Duplicated constants and helpers (for example the 100-character query limit in three files, the `fail` helper in two lib files): keep or share, and say which
+  - [ ] Leftover or stray files: scratch files, test pages, unused fonts, files that `.vercelignore` should exclude; `git status` shows nothing unexpected
+  - [ ] Out-of-date comments, docs and the three `ReadMeForAI` files agree with the code (task ticks, file lists, numbers)
+  - [ ] Re-run Lighthouse, axe-core, the contrast check and a keyboard walk on the final build
+**Dependencies:** Tasks 13, 13c, 15, 16, 17
+**Files likely touched:** `README.md`, plus whatever the audit finds
+**Estimated scope:** Medium
 
 ### Checkpoint: Complete
-- [ ] All acceptance criteria met; link ready to share with friends
+- [ ] All acceptance criteria met; no clutter left; link ready to share with friends

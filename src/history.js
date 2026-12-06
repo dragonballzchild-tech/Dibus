@@ -117,9 +117,9 @@ function cleanResult(raw) {
     thumbnail: thumbnail.startsWith("https://") ? thumbnail : "",
     publishedAt: text(raw.publishedAt, 40),
   };
-  // The short preview from the search, kept only when there is one (so older saved searches read back unchanged).
-  const description = text(raw.description, MAX_SAVED_DESCRIPTION);
-  if (description) result.description = description;
+  // The short preview from the search. An empty string is kept on purpose: it means the video has no description.
+  // The key is left out when there is none (so older saved searches read back unchanged).
+  if (typeof raw.description === "string") result.description = text(raw.description, MAX_SAVED_DESCRIPTION);
   return result;
 }
 

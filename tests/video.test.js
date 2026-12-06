@@ -75,7 +75,13 @@ describe("descriptionView", () => {
     expect(descriptionView({ description: "short" }, null)).toEqual({ mode: "preview", text: "short" });
   });
   it("offers a load button when nothing is known", () => {
-    for (const known of [null, undefined, {}, { description: "" }, { description: 5 }]) expect(descriptionView(known, null)).toEqual({ mode: "none", text: "" });
+    for (const known of [null, undefined, {}, { description: 5 }]) expect(descriptionView(known, null)).toEqual({ mode: "none", text: "" });
+  });
+  it("knows a video has no description when the search sent an empty one", () => {
+    expect(descriptionView({ description: "" }, null)).toEqual({ mode: "empty", text: "" });
+  });
+  it("still prefers the full text over an empty search description", () => {
+    expect(descriptionView({ description: "" }, video)).toEqual({ mode: "full", text: "Full text" });
   });
 });
 

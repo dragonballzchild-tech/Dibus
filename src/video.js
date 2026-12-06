@@ -79,13 +79,13 @@ export async function loadVideo(id, { fetchImpl = fetch } = {}) {
  * `known` is the search result or history entry for the video (or null); `full` is the cached full details (or null).
  *  - "full": the whole text is available; the card clamps it and toggles Show more / Show less.
  *  - "preview": only the short search preview; Show more fetches the full text.
+ *  - "empty": the search already told us the video has no description; nothing to fetch, no button.
  *  - "none": nothing known (a pasted link); the card offers Load description.
  */
 export function descriptionView(known, full) {
   if (full) return { mode: "full", text: full.description };
-  const preview = typeof known?.description === "string" ? known.description : "";
-  if (preview) return { mode: "preview", text: preview };
-  return { mode: "none", text: "" };
+  if (typeof known?.description !== "string") return { mode: "none", text: "" };
+  return known.description ? { mode: "preview", text: known.description } : { mode: "empty", text: "" };
 }
 
 export function videoErrorMessage(code) {
